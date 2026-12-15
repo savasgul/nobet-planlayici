@@ -1,4 +1,4 @@
-"""Ayarlar penceresi: kişiler, alanlar, genel (çözücü + Claude)."""
+"""Ayarlar penceresi: kişiler, alanlar, kurallar (kalıcı), genel (çözücü + Claude)."""
 import copy
 from datetime import datetime
 
@@ -9,8 +9,11 @@ from PySide6.QtWidgets import (
     QPushButton, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
 )
 
+from nobet import kurallar_kalici as kk
 from nobet.depo import api_anahtari_oku, api_anahtari_yaz
 from nobet.girdi import personel_csv_oku
+
+from .kural_duzenle import KuralPenceresi
 
 MODELLER = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 EFFORTLAR = ["low", "medium", "high", "xhigh", "max"]
@@ -27,6 +30,8 @@ class AyarlarPenceresi(QDialog):
         sekmeler = QTabWidget()
         sekmeler.addTab(self._kisiler_sekmesi(), "Kişiler")
         sekmeler.addTab(self._alanlar_sekmesi(), "Alanlar")
+        sekmeler.addTab(self._kurallar_sekmesi(), "Kurallar")
+        sekmeler.currentChanged.connect(lambda _i: self._kural_listesini_doldur())
         sekmeler.addTab(self._genel_sekmesi(), "Genel")
 
         dugmeler = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
@@ -177,13 +182,18 @@ class AyarlarPenceresi(QDialog):
         k = self._secili_kisi()
         if not k:
             return
+        ek = ""
+        n_kural = len(self.depo.kisinin_kurallari(k["id"]))
+        if n_kural:
+            ek = f"\nBu kişiyi içeren {n_kural} kural da (Ayarlar > Kurallar) silinecek."
         cevap = QMessageBox.question(
             self, "Kişiyi sil",
-            f"{k['ad']} listeden silinsin mi?\n(Geçmiş aylardaki nöbetleri arşivde kalır.)",
+            f"{k['ad']} listeden silinsin mi?\n(Geçmiş aylardaki nöbetleri arşivde kalır.){ek}",
         )
         if cevap == QMessageBox.Yes:
             self.depo.kisi_sil(k["id"])
             self._kisi_listesini_doldur()
+            self._kural_listesini_doldur()
 
     def _csv_ice_aktar(self):
         yol, _ = QFileDialog.getOpenFileName(self, "Personel CSV", "", "CSV (*.csv)")
@@ -209,7 +219,7 @@ class AyarlarPenceresi(QDialog):
         mesaj = f"{eklenen} kişi eklendi."
         if atlanan:
             mesaj += f"\nZaten listede olduğu için atlananlar: {', '.join(atlanan)}"
-        mesaj += "\n\nNot: CSV'deki izin günleri alınmaz; mazeretleri ana ekrandaki Kurallar alanına yazın."
+        mesaj += "\n\nNot: CSV'deki izin günleri alınmaz; mazeretleri ana ekrandaki Mazeretler alanına yazın."
         QMessageBox.information(self, "CSV", mesaj)
 
     # ------------------------------------------------------------------ alanlar
@@ -285,6 +295,7 @@ class AyarlarPenceresi(QDialog):
             return
         alansiz = self.depo.alan_sil(alan["id"])
         self._alan_listesini_doldur(i)
+        self._kural_listesini_doldur()
         self._kisi_secildi(self.kisi_listesi.currentRow())
         if alansiz:
             QMessageBox.warning(
@@ -302,6 +313,92 @@ class AyarlarPenceresi(QDialog):
         alanlar[i], alanlar[j] = alanlar[j], alanlar[i]
         self._alan_listesini_doldur(j)
         self._kisi_secildi(self.kisi_listesi.currentRow())
+
+    # ------------------------------------------------------------------ kurallar
+    def _kurallar_sekmesi(self):
+        w = QWidget()
+        self.kural_listesi = QListWidget()
+        self.kural_listesi.setWordWrap(True)
+        self.kural_listesi.setSpacing(2)
+        self.kural_listesi.itemChanged.connect(self._kural_isaret_degisti)
+        self.kural_listesi.itemDoubleClicked.connect(lambda _i: self._kural_duzenle())
+        sag = QVBoxLayout()
+        for metin, fn in (("Kural ekle…", self._kural_ekle), ("Düzenle…", self._kural_duzenle),
+                          ("Sil", self._kural_sil)):
+            d = QPushButton(metin)
+            d.clicked.connect(fn)
+            sag.addWidget(d)
+        sag.addStretch()
+        bilgi = QLabel(
+            "Bu kurallar her ay kendiliğinden uygulanır. Kutucuğu kaldırarak bir kuralı geçici "
+            "kapatabilirsiniz. Kesin kurallar asla çiğnenmez; 'Mümkünse' kurallar karşılanamazsa "
+            "günlükte ve Excel'in Özet sayfasında listelenir.\n\nYalnız bir aya özel durumlar "
+            "(mazeret, istenen gün, “bu ay A ile B aynı gün olmasın”) ana ekrandaki Mazeretler "
+            "alanına yazılır."
+        )
+        bilgi.setWordWrap(True)
+        bilgi.setStyleSheet("color: gray;")
+        sag.addWidget(bilgi)
+        duzen = QHBoxLayout(w)
+        duzen.addWidget(self.kural_listesi, 3)
+        duzen.addLayout(sag, 1)
+        self._kural_listesini_doldur()
+        return w
+
+    def _kural_listesini_doldur(self, sec=None):
+        if not hasattr(self, "kural_listesi"):
+            return
+        kisi_ad = {k["id"]: k["ad"] for k in self.depo.kisiler}
+        alan_ad = {a["id"]: a["ad"] for a in self.depo.alanlar}
+        self.kural_listesi.blockSignals(True)
+        self.kural_listesi.clear()
+        for i, kural in enumerate(self.depo.kurallar):
+            item = QListWidgetItem(kk.aciklama(kural, kisi_ad, alan_ad))
+            item.setToolTip(kk.TANIMLAR.get(kural["tur"], {}).get("yardim", ""))
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(Qt.Checked if kural.get("acik", True) else Qt.Unchecked)
+            item.setData(Qt.UserRole, kural["id"])
+            self.kural_listesi.addItem(item)
+            if kural["id"] == sec:
+                self.kural_listesi.setCurrentRow(i)
+        self.kural_listesi.blockSignals(False)
+
+    def _kural_isaret_degisti(self, item):
+        for kural in self.depo.kurallar:
+            if kural["id"] == item.data(Qt.UserRole):
+                kural["acik"] = item.checkState() == Qt.Checked
+
+    def _secili_kural(self):
+        i = self.kural_listesi.currentRow()
+        return self.depo.kurallar[i] if 0 <= i < len(self.depo.kurallar) else None
+
+    def _kural_ekle(self):
+        if not self.depo.kisiler:
+            QMessageBox.information(self, "Kurallar", "Önce Kişiler sekmesinden kişi ekleyin.")
+            return
+        pencere = KuralPenceresi(self.depo, None, self)
+        if pencere.exec() and pencere.kural:
+            self.depo.kurallar.append(pencere.kural)
+            self._kural_listesini_doldur(pencere.kural["id"])
+
+    def _kural_duzenle(self):
+        kural = self._secili_kural()
+        if not kural:
+            return
+        pencere = KuralPenceresi(self.depo, kural, self)
+        if pencere.exec() and pencere.kural:
+            i = self.depo.kurallar.index(kural)
+            self.depo.kurallar[i] = pencere.kural
+            self._kural_listesini_doldur(pencere.kural["id"])
+
+    def _kural_sil(self):
+        kural = self._secili_kural()
+        if not kural:
+            return
+        metin = self.kural_listesi.currentItem().text()
+        if QMessageBox.question(self, "Kuralı sil", f"“{metin}” silinsin mi?") == QMessageBox.Yes:
+            self.depo.kurallar.remove(kural)
+            self._kural_listesini_doldur()
 
     # ------------------------------------------------------------------ genel
     def _genel_sekmesi(self):
@@ -350,7 +447,7 @@ class AyarlarPenceresi(QDialog):
         form.addRow("Claude API anahtarı", api_satir)
         form.addRow("", self.api_durum)
         not_ = QLabel(
-            "Anahtar macOS Anahtar Zinciri'nde saklanır, dosyaya yazılmaz. Kurallar metni "
+            "Anahtar macOS Anahtar Zinciri'nde saklanır, dosyaya yazılmaz. Mazeretler metni "
             "Claude'a gönderilmeden önce kişi adları K01, K02… kodlarına çevrilir."
         )
         not_.setWordWrap(True)

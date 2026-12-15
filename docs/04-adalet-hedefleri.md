@@ -15,7 +15,7 @@ Ağırlıklar `nobet/cozucu.py` başındaki `AGIRLIK_*` sabitleridir.
 
 ## Hedef 4 — Nöbet istenmeyen günler (ağırlık 200, 15.12.2026)
 
-Kurallar alanında "X hafta sonları istemiyor" gibi yazılan günler yumuşak kuraldır:
+Mazeretler alanında "X hafta sonları istemiyor" gibi yazılan günler yumuşak kuraldır:
 her ihlal 200 puan cezadır, yani toplam eşitlikte 1 birimlik bozulmadan (100) daha
 pahalıdır; ancak sert kurallar ve kapasite gerektirirse yazılabilir. Karşılanamayanlar
 uygulama günlüğünde ve Excel Özet sayfasındaki "İstenmeyen günde nöbet" sütununda
@@ -57,3 +57,18 @@ Ağırlıklar kodda sabittir; CLI'dan ve uygulamadan değiştirilemez.
 
 Durum `OPTIMAL` ise hedef kanıtlanmış en iyi değerdir; `FEASIBLE` ise geçerli ama
 en iyi olduğu kanıtlanamamış bir çözümdür. Aralık 2026 örneğinde `FEASIBLE` alındı.
+
+## Hedef 5 — Orantılı adalet (Ayarlar > Kurallar > K9, 15.12.2026)
+
+Açıkken Hedef 1'in (toplam eşitliği) yerine geçer. Kişinin o ayki müsait gün sayısı
+`m_k` = ay gün sayısı − (mazeret + ay geçişi dinlenmesi + kesin izne çıkış günleri);
+hedef nöbet = toplam vardiya × m_k / Σm. Sapma onda bir nöbet biriminde ölçülür;
+amaç `20 × en büyük sapma + toplam sapma` (1 nöbetlik en büyük sapma ≈ 200 puan).
+Ağır gün eşitliği (Hedef 2) değişmez.
+
+## Hedef 6 — "Mümkünse" kalıcı kurallar (ağırlık 200)
+
+Ayarlar > Kurallar'da "Mümkünse" işaretli her kuralın her ihlali (`AGIRLIK_KURAL`):
+aynı gün birlikte nöbet, birlikte olunması gereken günde birlikte olmama, sınırı aşan
+her nöbet, üst üste hafta sonu, izin öncesi nöbet. İstenmeyen gün cezasıyla aynı
+ağırlıktadır. Karşılanamayanlar günlükte ve Excel Özet'in altında listelenir.

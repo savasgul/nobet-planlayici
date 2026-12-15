@@ -7,11 +7,16 @@ Kişi sözlüğü alanları:
     onceki      : date|None  önceki ayın son nöbet tarihi
     istenen     : set[int]   nöbet istediği günler (sert: o gün mutlaka nöbet)
     istenmeyen  : set[int]   nöbet istemediği günler (yumuşak: mümkünse nöbet yok)
+    onceki_gunler: list[date] önceki ayın nöbet tarihleri (hafta/hafta sonu kuralları için)
+
+Kalıcı kurallar (Ayarlar > Kurallar) kurallar_kalici.derle() ile derlenip `kurallar`
+parametresiyle gelir.
 """
-from datetime import date
+from datetime import date, timedelta
 
 from ortools.sat.python import cp_model
 
+from . import kurallar_kalici as kk
 from .takvim import gun_sayisi
 
 # Hedef ağırlıkları (bkz. docs/04-adalet-hedefleri.md)
@@ -19,6 +24,8 @@ AGIRLIK_TOPLAM = 100
 AGIRLIK_AGIR_GUN = 40
 AGIRLIK_ALAN_ROTASYON = 1
 AGIRLIK_ISTENMEYEN = 200  # istenmeyen günde nöbet başına ceza
+AGIRLIK_KURAL = 200       # "mümkünse" kuralın her ihlali için ceza
+AGIRLIK_ORANTILI = 20     # orantılı hedeften sapma (onda bir nöbet başına)
 
 
 def _yasak_gunler(p, yil, ay, min_aralik):
@@ -33,11 +40,20 @@ def _yasak_gunler(p, yil, ay, min_aralik):
     return yasak
 
 
-def on_kontrol(kisiler, alan_sayisi, yil, ay, min_aralik, sabit=None):
+def tum_yasaklar(kisiler, yil, ay, min_aralik, kurallar=None):
+    """Kişi başına nöbet tutamayacağı tüm günler (izin + dinlenme + kesin izne çıkış)."""
+    ek = kk.ek_yasaklar(kurallar)
+    return [_yasak_gunler(p, yil, ay, min_aralik) | ek.get(k, set()) for k, p in enumerate(kisiler)]
+
+
+def on_kontrol(kisiler, alan_sayisi, yil, ay, min_aralik, sabit=None, kurallar=None):
     """Çözücüyü çalıştırmadan yakalanabilen çelişkileri insan diliyle döndürür."""
     hatalar = []
     n_gun = gun_sayisi(yil, ay)
-    yasaklar = [_yasak_gunler(p, yil, ay, min_aralik) for p in kisiler]
+    ek = kk.ek_yasaklar(kurallar)
+    kapali = kk.kapali_slotlar(kurallar)
+    acik = {g: [a for a in range(alan_sayisi) if (g, a) not in kapali] for g in range(1, n_gun + 1)}
+    yasaklar = tum_yasaklar(kisiler, yil, ay, min_aralik, kurallar)
 
     for k, p in enumerate(kisiler):
         ad = p["ad"]
@@ -47,6 +63,9 @@ def on_kontrol(kisiler, alan_sayisi, yil, ay, min_aralik, sabit=None):
         for g in istenen:
             if g in p["izin"]:
                 hatalar.append(f"{ad}: {g}. gün hem mazeretli hem nöbet istenen gün.")
+            elif g in ek.get(k, ()):
+                hatalar.append(f"{ad}: {g}. gün nöbet istenen gün ama izne çıkış kuralına göre "
+                               "nöbetsiz kalmalı (izin öncesi).")
             elif g in yasaklar[k]:
                 hatalar.append(
                     f"{ad}: {g}. gün istenen nöbet, önceki ayın son nöbetine "
@@ -60,24 +79,24 @@ def on_kontrol(kisiler, alan_sayisi, yil, ay, min_aralik, sabit=None):
                     f"{ad}: istenen {a}. ve {b}. günler arasında en az {min_aralik} gün olmalı."
                 )
 
-    # Bir günde istenen kişi sayısı alan sayısını geçemez
+    # Bir günde istenen kişi sayısı (açık) alan sayısını geçemez
     for g in range(1, n_gun + 1):
         isteyen = [p["ad"] for p in kisiler if g in p.get("istenen", ())]
-        if len(isteyen) > alan_sayisi:
+        if len(isteyen) > len(acik[g]):
             hatalar.append(
-                f"{g}. gün {len(isteyen)} kişi nöbet istiyor ama {alan_sayisi} alan var: "
+                f"{g}. gün {len(isteyen)} kişi nöbet istiyor ama {len(acik[g])} açık alan var: "
                 + ", ".join(isteyen)
             )
 
-    # Kapasite: her gün her alan için uygun en az bir kişi olmalı
+    # Kapasite: her gün her açık alan için uygun en az bir kişi olmalı
     for g in range(1, n_gun + 1):
         musait = [k for k in range(len(kisiler)) if g not in yasaklar[k]]
-        if len(musait) < alan_sayisi:
+        if len(musait) < len(acik[g]):
             hatalar.append(
-                f"{g}. gün yalnızca {len(musait)} kişi müsait, {alan_sayisi} alan doldurulamaz."
+                f"{g}. gün yalnızca {len(musait)} kişi müsait, {len(acik[g])} alan doldurulamaz."
             )
             continue
-        for a in range(alan_sayisi):
+        for a in acik[g]:
             if not any(a in kisiler[k]["alanlar"] for k in musait):
                 hatalar.append(f"{g}. gün {a + 1}. alan için uygun (müsait ve yetkin) kimse yok.")
 
@@ -86,9 +105,10 @@ def on_kontrol(kisiler, alan_sayisi, yil, ay, min_aralik, sabit=None):
     for k in range(len(kisiler)):
         musait_gun = n_gun - len(yasaklar[k])
         toplam_kapasite += -(-musait_gun // min_aralik) if musait_gun > 0 else 0
-    if toplam_kapasite < n_gun * alan_sayisi:
+    vardiya = sum(len(v) for v in acik.values())
+    if toplam_kapasite < vardiya:
         hatalar.append(
-            f"Kişi sayısı yetersiz: {n_gun * alan_sayisi} vardiya var, dinlenme kuralıyla "
+            f"Kişi sayısı yetersiz: {vardiya} vardiya var, dinlenme kuralıyla "
             f"seçili kişiler en fazla yaklaşık {toplam_kapasite} vardiya tutabilir."
         )
 
@@ -96,18 +116,25 @@ def on_kontrol(kisiler, alan_sayisi, yil, ay, min_aralik, sabit=None):
         p = kisiler[k]
         if not 0 <= a < alan_sayisi:
             hatalar.append(f"Sabit nöbet: {g}. gün için alan numarası ({a + 1}) geçersiz.")
+        elif (g, a) in kapali:
+            hatalar.append(f"Sabit nöbet: {g}. gün {a + 1}. alan kapalı.")
         elif g in yasaklar[k]:
             hatalar.append(f"Sabit nöbet: {p['ad']} {g}. gün mazeretli/dinlenmede.")
         elif a not in p["alanlar"]:
             hatalar.append(f"Sabit nöbet: {p['ad']} {a + 1}. alanda nöbet tutamıyor.")
+
+    hatalar += kk.on_kontrol_kurallar(kisiler, kurallar, yasaklar,
+                                      {g: len(v) for g, v in acik.items()}, yil, ay, min_aralik)
     return hatalar
 
 
 def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
-        sabit=None, cozucu_kaydet=None, isci_sayisi=8):
+        sabit=None, cozucu_kaydet=None, isci_sayisi=8, kurallar=None):
     """Çizelgeyi çözer. Dönüş: ({(gün, alan_idx): kişi_idx} | None, durum adı).
 
+    Kapalı alan-gün hücreleri çizelgede yer almaz.
     cozucu_kaydet: CpSolver nesnesini alan bir fonksiyon (arayüzden iptal için).
+    kurallar: kurallar_kalici.derle() çıktısı.
     """
     n_gun = gun_sayisi(yil, ay)
     gunler = range(1, n_gun + 1)
@@ -124,17 +151,22 @@ def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
     # --- Sert kurallar ------------------------------------------------------
     # 1) Mazeret/izin günlerinde, ay geçişi dinlenmesinde ve yetkin olmadığı
     #    alanlarda nöbet yok
+    yasaklar = tum_yasaklar(kisiler, yil, ay, min_aralik, kurallar)
     for k, p in enumerate(kisiler):
-        yasak = _yasak_gunler(p, yil, ay, min_aralik)
+        yasak = yasaklar[k]
         for g in gunler:
             for a in range(A):
                 if g in yasak or a not in p["alanlar"]:
                     m.Add(x[k, g, a] == 0)
 
-    # 2) Her gün her alanda tam 1 kişi
+    # 2) Her gün her (açık) alanda tam 1 kişi; kapalı alan-günlerde kimse yok
+    kapali = kk.kapali_slotlar(kurallar)
     for g in gunler:
         for a in range(A):
-            m.AddExactlyOne(x[k, g, a] for k in range(N))
+            if (g, a) in kapali:
+                m.Add(sum(x[k, g, a] for k in range(N)) == 0)
+            else:
+                m.AddExactlyOne(x[k, g, a] for k in range(N))
 
     # 2b) Önceden belirlenmiş (sabit) nöbetler
     for (g, a), k in (sabit or {}).items():
@@ -172,7 +204,23 @@ def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
     toplam = [sum(x[k, g, a] for g in gunler for a in range(A)) for k in range(N)]
     agir = [sum(x[k, g, a] for g in agir_gunler for a in range(A)) for k in range(N)]
 
-    hedef = AGIRLIK_TOPLAM * yayilim(toplam, "toplam") + AGIRLIK_AGIR_GUN * yayilim(agir, "agir")
+    hedef = AGIRLIK_AGIR_GUN * yayilim(agir, "agir")
+    if kk.orantili_mi(kurallar):
+        # Hedef nöbet sayısı müsait gün sayısıyla orantılı; en büyük sapma küçük olsun
+        vardiya = n_gun * A - len(kapali)
+        musait = [n_gun - len(yasaklar[k]) for k in range(N)]
+        M = sum(musait) or 1
+        sapmalar = []
+        for k in range(N):
+            hedef10 = round(10 * vardiya * musait[k] / M)
+            s_k = m.NewIntVar(0, 10 * n_gun * A, f"sapma_{k}")
+            m.AddAbsEquality(s_k, 10 * toplam[k] - hedef10)
+            sapmalar.append(s_k)
+        en_buyuk = m.NewIntVar(0, 10 * n_gun * A, "sapma_max")
+        m.AddMaxEquality(en_buyuk, sapmalar)
+        hedef += AGIRLIK_ORANTILI * en_buyuk + sum(sapmalar)
+    else:
+        hedef += AGIRLIK_TOPLAM * yayilim(toplam, "toplam")
 
     # Herkes alanlar arasında dönsün: kişi başına alanlar arası fark küçük olsun
     for k in range(N):
@@ -185,6 +233,8 @@ def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
         for g in p.get("istenmeyen", ()):
             if 1 <= g <= n_gun:
                 hedef += AGIRLIK_ISTENMEYEN * sum(x[k, g, a] for a in range(A))
+
+    hedef += AGIRLIK_KURAL * sum(_kurallari_ekle(m, x, kurallar or [], kisiler, A, yil, ay, toplam))
 
     m.Minimize(hedef)
 
@@ -205,6 +255,114 @@ def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
                 if s.Value(x[k, g, a]):
                     cizelge[(g, a)] = k
     return cizelge, s.StatusName(durum)
+
+
+def _kurallari_ekle(m, x, kurallar, kisiler, A, yil, ay, toplam):
+    """Derlenmiş kalıcı kuralları modele ekler. Dönüş: 'mümkünse' kuralların ceza terimleri."""
+    n_gun = gun_sayisi(yil, ay)
+    gunler = range(1, n_gun + 1)
+    N = len(kisiler)
+    # o gün nöbetçi mi (dinlenme kuralı sayesinde 0/1)
+    d = {(k, g): sum(x[k, g, a] for a in range(A)) for k in range(N) for g in gunler}
+    cezalar = []
+    sayac = [0]
+
+    def bool_var():
+        sayac[0] += 1
+        return m.NewBoolVar(f"kural_{sayac[0]}")
+
+    def fazla(ifade, sinir):
+        """max(0, ifade - sinir) için ceza değişkeni."""
+        sayac[0] += 1
+        v = m.NewIntVar(0, n_gun * A, f"fazla_{sayac[0]}")
+        m.Add(v >= ifade - sinir)
+        return v
+
+    hs_haftalari = kk.hafta_sonu_haftalari(yil, ay)
+    hs_var = {}
+
+    def hafta_sonu_nobeti(k, h):
+        if (k, h) not in hs_var:
+            v = bool_var()
+            for g in hs_haftalari[h]:
+                m.Add(v >= d[k, g])
+            m.Add(v <= sum(d[k, g] for g in hs_haftalari[h]))
+            hs_var[k, h] = v
+        return hs_var[k, h]
+
+    for kural in kurallar:
+        t, kesin = kural["tur"], kural["kesin"]
+        if t == "ayni_gun_olmasin":
+            i, j = kural["k"]
+            for g in gunler:
+                if kesin:
+                    m.Add(d[i, g] + d[j, g] <= 1)
+                else:
+                    v = bool_var()
+                    m.Add(v >= d[i, g] + d[j, g] - 1)
+                    cezalar.append(v)
+        elif t == "birlikte":
+            i, j = kural["k"]
+            for g in kural["gunler"]:
+                if kesin:
+                    m.Add(d[i, g] == 1)
+                    m.Add(d[j, g] == 1)
+                else:
+                    v = bool_var()
+                    m.Add(v >= 1 - d[i, g])
+                    m.Add(v >= 1 - d[j, g])
+                    cezalar.append(v)
+        elif t == "kisi_sinir":
+            k = kural["k"]
+            if kesin:
+                if kural["en_az"]:
+                    m.Add(toplam[k] >= kural["en_az"])
+                if kural["en_cok"] is not None:
+                    m.Add(toplam[k] <= kural["en_cok"])
+            else:
+                if kural["en_az"]:
+                    cezalar.append(fazla(kural["en_az"], toplam[k]))
+                if kural["en_cok"] is not None:
+                    cezalar.append(fazla(toplam[k], kural["en_cok"]))
+        elif t == "genel_en_cok":
+            for k in range(N):
+                if kesin:
+                    m.Add(toplam[k] <= kural["en_cok"])
+                else:
+                    cezalar.append(fazla(toplam[k], kural["en_cok"]))
+        elif t == "haftalik_en_cok":
+            for k, p in enumerate(kisiler):
+                onceki = kk._onceki_hafta_sayilari(p)
+                for h, hg in kk.haftalar(yil, ay).items():
+                    ifade = sum(d[k, g] for g in hg) + onceki.get(h, 0)
+                    if kesin:
+                        m.Add(ifade <= kural["en_cok"])
+                    else:
+                        cezalar.append(fazla(ifade, kural["en_cok"]))
+        elif t == "ardisik_hafta_sonu":
+            haftalar = sorted(hs_haftalari)
+            for k, p in enumerate(kisiler):
+                onceki = kk._onceki_hafta_sonlari(p)
+                for h in haftalar:
+                    simdi = hafta_sonu_nobeti(k, h)
+                    gecen = h - timedelta(days=7)
+                    if gecen in hs_haftalari:
+                        once = hafta_sonu_nobeti(k, gecen)
+                    elif gecen in onceki:
+                        once = 1
+                    else:
+                        continue
+                    if kesin:
+                        m.Add(simdi + once <= 1)
+                    else:
+                        v = bool_var()
+                        m.Add(v >= simdi + once - 1)
+                        cezalar.append(v)
+        elif t == "izne_cikis" and not kesin:  # kesin olanı yasak günlere eklendi
+            for k, yasak in kural["yasak"].items():
+                cezalar.extend(d[k, g] for g in yasak)
+        # alan_kapali ve orantili coz() içinde ele alınır
+    return cezalar
 
 
 def istenmeyen_ihlalleri(cizelge, kisiler):

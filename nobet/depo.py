@@ -13,6 +13,7 @@ import uuid
 from datetime import date, datetime, timedelta
 
 from . import VARSAYILAN_ALANLAR, VARSAYILAN_MIN_ARALIK
+from .kurallar_kalici import kural_kisileri
 
 KEYRING_SERVIS = "NobetPlanlayici"
 KEYRING_KULLANICI = "anthropic_api_key"
@@ -59,6 +60,7 @@ class Depo:
             "sure": 30,
             "model": VARSAYILAN_MODEL,
             "effort": VARSAYILAN_EFFORT,
+            "kurallar": [],  # kalıcı kurallar (bkz. kurallar_kalici.py)
         }
         if os.path.exists(self._ayar_yolu):
             with open(self._ayar_yolu, encoding="utf-8") as f:
@@ -98,8 +100,17 @@ class Depo:
         self.kisiler.append(kisi)
         return kisi
 
+    @property
+    def kurallar(self):
+        return self.ayarlar.setdefault("kurallar", [])
+
+    def kisinin_kurallari(self, kisi_id):
+        return [r for r in self.kurallar if kisi_id in kural_kisileri(r)]
+
     def kisi_sil(self, kisi_id):
+        """Kişiyi ve ona başvuran kalıcı kuralları siler."""
         self.ayarlar["kisiler"] = [k for k in self.kisiler if k["id"] != kisi_id]
+        self.ayarlar["kurallar"] = [r for r in self.kurallar if kisi_id not in kural_kisileri(r)]
 
     def alan_ekle(self, ad):
         ad = ad.strip()
@@ -115,8 +126,9 @@ class Depo:
         return alan
 
     def alan_sil(self, alan_id):
-        """Alanı siler; alanı kalmayan kişilerin adlarını döndürür."""
+        """Alanı (ve o alana ait 'alan kapalı' kurallarını) siler; alanı kalmayan kişileri döndürür."""
         self.ayarlar["alanlar"] = [a for a in self.alanlar if a["id"] != alan_id]
+        self.ayarlar["kurallar"] = [r for r in self.kurallar if r.get("alan") != alan_id]
         alansiz = []
         for k in self.kisiler:
             k["alanlar"] = [a for a in k["alanlar"] if a != alan_id]
@@ -146,6 +158,16 @@ class Depo:
 
     def yil_arsivi(self, yil):
         return {ay: k for ay in range(1, 13) if (k := self.arsiv_oku(yil, ay))}
+
+    def onceki_ay_nobetleri(self, kisi, yil, ay):
+        """Önceki aydaki nöbet tarihleri: arşivden; yoksa elle girilen son nöbet tarihi."""
+        onceki_ay = date(yil, ay, 1) - timedelta(days=1)
+        kayit = self.arsiv_oku(onceki_ay.year, onceki_ay.month)
+        if kayit:
+            return sorted(date(onceki_ay.year, onceki_ay.month, a["gun"])
+                          for a in kayit["atamalar"] if a["kisi"] == kisi["ad"])
+        t = self.onceki_nobet(kisi, yil, ay)
+        return [t] if t else []
 
     def onceki_nobet(self, kisi, yil, ay):
         """Önceki ayın son nöbeti: önce arşivden, yoksa kişi kaydındaki elle girilen tarih."""

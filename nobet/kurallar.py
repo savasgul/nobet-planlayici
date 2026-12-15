@@ -4,6 +4,8 @@ Her kişi için üç küme üretilir:
     mazeret     : o gün nöbet yazılamaz (sert)
     istenen     : o gün mutlaka nöbet yazılır (sert)
     istenmeyen  : o gün mümkünse nöbet yazılmaz (yumuşak)
+Ayrıca bu aya özel "A ile B aynı gün nöbet tutmasın" çiftleri (ciftler, sert).
+Kalıcı kurallar bu metinden değil, Ayarlar > Kurallar'dan gelir (kurallar_kalici.py).
 
 İki yol vardır:
     claude_yorumla : Claude API ile serbest metni yorumlar. Gizlilik için kişi adları
@@ -35,14 +37,19 @@ UNVANLAR = {"dr", "doç", "doc", "prof", "uzm", "op", "yrd", "asist", "asis", "a
 class KuralSonucu:
     kurallar: dict = field(default_factory=dict)  # ad -> {"mazeret": set, "istenen": set, "istenmeyen": set}
     uyarilar: list = field(default_factory=list)
+    ciftler: list = field(default_factory=list)   # [(ad, ad)] bu ay aynı gün nöbet tutmayacaklar
     kaynak: str = ""
     kullanim: dict | None = None  # {"girdi": int, "cikti": int, "dolar": float}
 
     def kisi(self, ad):
         return self.kurallar.setdefault(ad, {t: set() for t in TURLER})
 
+    def cift_ekle(self, a, b):
+        if a != b and not any({a, b} == set(c) for c in self.ciftler):
+            self.ciftler.append((a, b))
+
     def bos_mu(self):
-        return not any(any(v.values()) for v in self.kurallar.values())
+        return not self.ciftler and not any(any(v.values()) for v in self.kurallar.values())
 
 
 # --------------------------------------------------------------------------
@@ -174,6 +181,9 @@ Her kişi için üç tür gün listesi çıkar (ayın gün numaraları, 1'den ba
 - istenmeyen_gunler: kişinin nöbet tutmak İSTEMEDİĞİ ama kesin engeli olmayan günler \
 ("istemiyor", "tercih etmiyor", "mümkünse olmasın").
 
+Ayrıca ayni_gun_olmasin listesine, metinde "A ile B aynı gün nöbet tutmasın / denk \
+gelmesin" gibi açıkça istenen kişi çiftlerini yaz (kod1, kod2).
+
 Kurallar:
 - "3-5 arası", "3'ünden 5'ine kadar" gibi aralıkları tek tek günlere aç (3, 4, 5).
 - "hafta sonları", "cumaları", "ayın ilk haftası", "bayramda" gibi ifadeleri verilen \
@@ -181,8 +191,10 @@ takvime bakarak gün numaralarına çevir. Hafta sonu = Cumartesi ve Pazar.
 - Yalnızca planlanan aya ait günleri yaz. Başka aya ait tarihleri ve ayın dışındaki \
 günleri yazma; bunları anlasilamayanlar listesine ekle.
 - Metinde kod olarak geçmeyen bir isim, ne demek istendiği belirsiz bir cümle ya da \
-nöbetle ilgisiz bir kural varsa (ör. "iki kişi aynı gün olmasın") onu tahmin etme; \
-anlasilamayanlar listesine, metindeki haliyle ve kısa bir nedenle ekle.
+yukarıdakilerden başka türde bir kural varsa (ör. "iki kişi birlikte nöbet tutsun", \
+"ayda en çok 5 nöbet", "üst üste hafta sonu olmasın") onu tahmin etme; anlasilamayanlar \
+listesine, metindeki haliyle ve kısa bir nedenle ekle. Bu tür kalıcı kurallar \
+uygulamanın Ayarlar > Kurallar bölümünden girilir; nedende bunu belirt.
 - Kuralı olmayan kişiyi listeye koyma. Bir kişinin bir türde günü yoksa boş liste ver.
 - Aynı günü bir kişi için hem mazeret hem istenen gibi çelişkili yazma; çelişki varsa \
 anlasilamayanlar listesinde belirt."""
@@ -207,6 +219,18 @@ def _sema(kodlar):
                     "additionalProperties": False,
                 },
             },
+            "ayni_gun_olmasin": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "kod1": {"type": "string", "enum": list(kodlar)},
+                        "kod2": {"type": "string", "enum": list(kodlar)},
+                    },
+                    "required": ["kod1", "kod2"],
+                    "additionalProperties": False,
+                },
+            },
             "anlasilamayanlar": {
                 "type": "array",
                 "items": {
@@ -217,7 +241,7 @@ def _sema(kodlar):
                 },
             },
         },
-        "required": ["kurallar", "anlasilamayanlar"],
+        "required": ["kurallar", "ayni_gun_olmasin", "anlasilamayanlar"],
         "additionalProperties": False,
     }
 
@@ -292,6 +316,10 @@ def claude_yorumla(metin, adlar, yil, ay, api_anahtari, model, effort="high", ki
                     sonuc.kisi(ad)[tur].add(g)
                 else:
                     sonuc.uyarilar.append(f"{ad}: {g}. gün ayın dışında, atlandı.")
+    for c in veri.get("ayni_gun_olmasin", []):
+        a, b = kod_ad.get(c.get("kod1")), kod_ad.get(c.get("kod2"))
+        if a and b:
+            sonuc.cift_ekle(a, b)
     for u in veri.get("anlasilamayanlar", []):
         sonuc.uyarilar.append(
             f"Anlaşılamadı: “{maskeyi_kaldir(u.get('metin', ''), kod_ad)}” — "
@@ -318,6 +346,9 @@ _ANAHTAR = [
     ("mazeret", r"mazeret\w*|izin\w*|rapor\w*|kongre\w*|yok|gelemez"),
 ]
 _GUN_ADI = {tr_kucuk(a): i for i, a in enumerate(GUN_ADLARI)}
+_AYNI_GUN = r"ayn[ıi]\s*g[üu]n"
+_OLUMSUZ = (r"olmas[ıi]n|tutmas[ıi]n|tutamaz|yaz[ıi]lmas[ıi]n|gelmesin|olamaz|istemiyor|"
+            r"istemez|de[ğg]il|olmayacak|tutmayacak")
 
 
 def _gun_ifadesi(parca, yil, ay):
@@ -352,6 +383,16 @@ def yerel_yorumla(metin, adlar, yil, ay):
         bulunan = adlari_bul(satir, adlar)
         if not bulunan:
             sonuc.uyarilar.append(f"Anlaşılamadı: “{satir.strip()}” — tanınan bir kişi adı yok.")
+            continue
+        norm_satir = tr_kucuk(satir)
+        if re.search(_AYNI_GUN, norm_satir):
+            farkli = list(dict.fromkeys(b[2] for b in bulunan))
+            if len(farkli) >= 2 and re.search(_OLUMSUZ, norm_satir):
+                sonuc.cift_ekle(farkli[0], farkli[1])
+            else:
+                sonuc.uyarilar.append(
+                    f"Anlaşılamadı: “{satir.strip()}” — yalnız “A ile B aynı gün nöbet tutmasın” "
+                    "tanınır; başka kurallar Ayarlar > Kurallar'dan eklenir.")
             continue
         ad = bulunan[0][2]
         govde = satir[bulunan[0][1]:]

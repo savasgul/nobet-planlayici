@@ -33,6 +33,15 @@ Adalet kontrolü için kişi başı tablo:
 | Nöbet günleri | Gün numaraları, virgülle (ör. `2, 9, 14, 17`) |
 | İstenmeyen günde nöbet | Kişinin istemediği halde nöbet yazılan günler (15.12.2026'da eklendi; boşsa hepsi karşılandı) |
 
+Tablonun altında (kalıcı kurallar varsa, 15.12.2026):
+- **Uygulanan kurallar:** o ay uygulanan her kuralın cümlesi; seçili olmadığı için
+  uygulanmayanlar da not olarak yazılır.
+- **Karşılanamayan 'mümkünse' kurallar:** ihlal edilen yumuşak kurallar ve ayrıntısı,
+  ya da "Hepsi karşılandı."
+
+Çizelge sayfasında kapalı alan-gün hücreleri (Ayarlar > Kurallar > Alan kapalı) **"—"**
+yazar; arşive ve yıllık sayıma girmez, içe aktarmada da atlanır.
+
 ## Konsol çıktısı
 
 ```

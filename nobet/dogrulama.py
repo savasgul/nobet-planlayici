@@ -1,8 +1,11 @@
 """Çözümü modelden bağımsız olarak tekrar kontrol eder."""
 from datetime import date
 
+from . import kurallar_kalici as kk
 
-def dogrula(cizelge, kisiler, alanlar, yil, ay, n_gun, min_aralik, sabit=None):
+
+def dogrula(cizelge, kisiler, alanlar, yil, ay, n_gun, min_aralik, sabit=None, kurallar=None):
+    """Kesin kuralların çiğnendiği her durumu döndürür (boş liste = çizelge geçerli)."""
     hatalar = []
     gunleri = {k: [] for k in range(len(kisiler))}
     for (g, a), k in cizelge.items():
@@ -35,6 +38,11 @@ def dogrula(cizelge, kisiler, alanlar, yil, ay, n_gun, min_aralik, sabit=None):
         if cizelge.get((g, a)) != k:
             hatalar.append(f"Sabit nöbete uyulmadı: {g}. gün {alanlar[a]}")
 
-    if len(cizelge) != n_gun * len(alanlar):
-        hatalar.append("Bazı vardiyalar boş kaldı")
+    kapali = {(g, a) for g, a in kk.kapali_slotlar(kurallar) if 1 <= g <= n_gun and a < len(alanlar)}
+    acik_vardiya = {(g, a) for g in range(1, n_gun + 1) for a in range(len(alanlar))} - kapali
+    if set(cizelge) != acik_vardiya:
+        hatalar.append("Bazı vardiyalar boş kaldı ya da kapalı alana nöbet yazıldı")
+
+    # Kalıcı kurallar (kesin olanlar); izne çıkış yasak günleri de burada denetlenir
+    hatalar += [metin for kesin, metin in kk.ihlaller(cizelge, kisiler, kurallar, yil, ay) if kesin]
     return hatalar

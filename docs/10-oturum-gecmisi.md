@@ -80,3 +80,18 @@ görmez — anahtar Ayarlar > Genel'den bir kez girilmeli.
 
 **Sıradaki olası adımlar:** orantılı
 adalet; Intel paketi; Developer ID imzası; uygulama içinde çizelge görüntüleme/düzenleme.
+
+## 15.12.2026 — Kalıcı kurallar (Ayarlar > Kurallar)
+
+- Ana ekrandaki "Kurallar" bölümü "Mazeretler" olarak yeniden adlandırıldı.
+- Projeyi herkese açık GitHub'a yükledik (v1.0.0 sürümü, dmg ekli); kullanım kılavuzu eklendi.
+- Plan → kullanıcı yorumları → onay ile dokuz kalıcı kural türü eklendi
+  (`nobet/kurallar_kalici.py`, `arayuz/kural_duzenle.py`, Ayarlar'da Kurallar sekmesi).
+  Kullanıcının verdiği ayrıntılar: aynı gün olmasın küçük çocuklu eşler için önemli;
+  birlikte kuralı her nöbet değil belirli günler; izne çıkış alışkanlığı (perşembe nöbeti,
+  cuma nöbet ertesi, hafta sonu boş, izin pazartesi); izin dönüşü normal.
+- Testler: `tests/test_kurallar_kalici.py` (13 test; toplam 23, hepsi geçiyor).
+- Kullanıcının bölümüne ait gerçek personel listesi, isteği üzerine hastanenin herkese açık
+  doktor sayfasından `personel.csv` dosyasına alındı; dosya `.gitignore`'da, depoya girmez.
+- Dini bayramlar (arife dahil) 2026–2030 için Diyanet listesinden takvime eklendi (`takvim.DINI_BAYRAM_BASLANGIC`); aynı güne düşen iki tatil birlikte adlandırılır.
+- v1.1.0 sürümü GitHub'da yayımlandı.

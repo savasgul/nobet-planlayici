@@ -127,7 +127,7 @@ def aylik_excel_oku(yol):
             kirmizi.append(t.day)
         for a, alan in enumerate(alanlar):
             ad = satir[a + 1].value if a + 1 < len(satir) else None
-            if ad not in (None, ""):
+            if ad is not None and str(ad).strip() not in ("", "—", "–", "-"):  # "—" = alan kapalı
                 atamalar.append({"gun": t.day, "alan": alan, "kisi": str(ad).strip()})
     if yil is None:
         raise ValueError("Dosyada tarih satırı bulunamadı.")

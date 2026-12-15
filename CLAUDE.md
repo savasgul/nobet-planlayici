@@ -10,6 +10,12 @@ sonra ihtiyaca göre `docs/` altındaki dosyaları okumalı.
   kişi checkbox'ları, Ayarlar'da kişi/alan yönetimi, Claude ile yorumlanan Kurallar alanı
   (mazeret / nöbet istenen [sert] / istenmeyen [yumuşak]), Excel Masaüstü'ne, yıllık döküm.
   Ayrıntı: `docs/12-masaustu-uygulamasi.md`. Paket: `./paketle.sh` → `dist/*.app`, `.dmg`.
+- **Kalıcı kurallar** (15.12.2026): Ayarlar > Kurallar sekmesi, 9 tür (K1–K9), Kesin/Mümkünse.
+  Ana ekrandaki eski "Kurallar" alanının adı artık **Mazeretler** (yalnız o aya ait günler +
+  bu aya özel "aynı gün olmasın"). Ayrıntı: `docs/03` sonu, `docs/04` Hedef 5–6.
+- **Dini bayramlar** (arife dahil) 2026–2030 Diyanet listesinden otomatik kırmızı
+  (`takvim.DINI_BAYRAM_BASLANGIC`, `docs/05`); 2030 sonrası için tablo genişletilmeli.
+- GitHub'da son sürüm **v1.1.0** (kalıcı kurallar + dini bayramlar, dmg ekli).
 - `nobet_planlayici.py` CLI olarak çalışmaya devam eder (aynı çekirdeği kullanır).
 - Claude yorumlama gerçek API ile denendi: bir yorumlama ≈ $0,03 (Opus 5.5, high). Ayrıntı `docs/10`.
 
@@ -35,8 +41,8 @@ Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PyS
 | Dosya | İçerik |
 |---|---|
 | `uygulama.py` | Masaüstü uygulamasının girişi (`--oz-test` paket içi sınama) |
-| `arayuz/` | PySide6 pencereleri: ana pencere, ayarlar, kural önizleme |
-| `nobet/` | Çekirdek: `cozucu` (coz, on_kontrol), `dogrulama`, `cikti` (aylık + yıllık Excel), `girdi`, `depo` (JSON), `kurallar` (Claude + yerel), `planlama` |
+| `arayuz/` | PySide6 pencereleri: ana pencere, ayarlar, kural önizleme (Mazeretler onayı), kural düzenle (kalıcı kural) |
+| `nobet/` | Çekirdek: `cozucu` (coz, on_kontrol), `dogrulama`, `cikti` (aylık + yıllık Excel), `girdi`, `depo` (JSON), `kurallar` (Mazeretler metni: Claude + yerel), `kurallar_kalici` (Ayarlar > Kurallar), `planlama` |
 | `nobet_planlayici.py` | Komut satırı (CLI), çekirdeği kullanır |
 | `tests/` | `unittest` testleri |
 | `paketle.sh` | PyInstaller + hdiutil ile `.app` / `.dmg` |
@@ -61,6 +67,9 @@ Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PyS
 - Alan numaraları **1'den** başlar (kullanıcıya görünen), kod içinde **0'dan** (indeks).
 - Yeni bir kural eklendiğinde üç yer birlikte güncellenmeli: model (`coz`),
   bağımsız doğrulama (`dogrula`) ve ilgili `docs/` dosyası; mümkünse `on_kontrol` da.
+  Kalıcı kural türü için: `kurallar_kalici` (TANIMLAR, aciklama, derle, ihlaller,
+  on_kontrol_kurallar), `cozucu._kurallari_ekle`, `arayuz/kural_duzenle.py`, test, `docs/03`.
+- Gerçek personel listesi `personel.csv` (proje kökünde) `.gitignore`'dadır; depoya girmez.
 - Claude'a giden kural metninde kişi adları `kurallar.maskele` ile kodlanır; bu korunmalı.
 - Python ortamı: `.venv` → `.venv.nosync` kısayolu. Klasör iCloud ile eşitlenen Masaüstü'nde;
   iCloud `.venv` içindeki dosyaları buluta taşıyıp Qt'yi bozuyordu, `.nosync` eşitlenmez.

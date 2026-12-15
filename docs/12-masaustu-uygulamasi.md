@@ -35,7 +35,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 - Kişi listesi, checkbox ile o aya dahil etme (seçim kalıcıdır).
 - Özel / kırmızı gün takvimi: resmi tatiller otomatik işaretli; bayramlar elle işaretlenir.
   Seçim ay bazında saklanır.
-- Kurallar metin alanı (aya özgü, otomatik kaydedilir) + "Kuralları yorumla".
+- Mazeretler metin alanı (aya özgü, otomatik kaydedilir) + "Mazeretleri yorumla".
+  (15.12.2026'ya kadar adı "Kurallar" idi; kullanıcı isteğiyle değişti. Kodda tanımlayıcılar
+  `kural_*` / `nobet/kurallar.py` olarak kaldı.)
 - "Çizelge oluştur": arka planda çözer, ilerleme süresi, İptal. "Varyasyon" numarası
   değiştirilerek aynı kurallarla farklı çizelge alınır.
 - Excel `~/Desktop/nobet_YYYY_AA.xlsx` (varsa `_2`, `_3`…), Finder'da gösterilir.
@@ -48,10 +50,13 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   CSV biçimi; izin sütunu alınmaz).
 - Alanlar: varsayılan 4 alan; ekle / sil / yeniden adlandır / sırala. Sıra = Excel sütun
   sırası. Yeni alan herkese açılır; silinen alan kişilerden düşer, alanı kalmayan uyarılır.
+- Kurallar (15.12.2026): kalıcı kurallar listesi (K1–K9, bkz. `03`); ekle / düzenle
+  (`arayuz/kural_duzenle.py`, türe göre alanlar görünür) / sil / kutucukla geçici kapat.
+  Ana pencerenin sağ üstünde "Etkin kurallar: N".
 - Genel: en az aralık, çözücü süresi, Claude modeli (varsayılan `claude-opus-5-5`),
   effort (varsayılan `high`), API anahtarı (macOS Anahtar Zinciri).
 
-## Kurallar akışı
+## Mazeretler akışı
 
 1. Kullanıcı serbest Türkçe yazar ("Ayşe Kara 3-5 arası mazeretli, 12'de nöbet istiyor").
 2. Kişi adları yerelde `K01, K02…` kodlarına çevrilir (`kurallar.maskele`); Claude'a

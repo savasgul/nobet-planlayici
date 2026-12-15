@@ -98,5 +98,18 @@ testler (sabit seed, `num_workers = 1`).
 - Yıllık çizelge: tüm çalışanların ay ay hafta içi / hafta sonu / bayram sayıları
   (geriye dönük tarama); eski aylık Excel'ler içe aktarılabilir.
 
-Henüz yapılmayanlar: orantılı adalet (izin gününe göre hedef), Intel paketi,
+**15.12.2026 (ikinci plan, onaylandı ve uygulandı)** — kalıcı kurallar:
+
+- Ana ekrandaki "Kurallar" alanının adı **Mazeretler** oldu (yalnız o aya ait günler).
+- Aydan aya değişmeyen kurallar Ayarlar'a yeni **Kurallar** sekmesinden bir kez girilir;
+  ekleme/düzenleme/silme/geçici kapatma arayüzden yapılır, yeniden derleme gerekmez.
+  Yalnız listede olmayan yeni bir kural *türü* kod değişikliği + yeniden paketleme ister.
+- Dokuz tür (K1–K9, `03`): aynı gün olmasın (küçük çocuklu eşler; varsayılan kesin),
+  belirli günlerde birlikte (her nöbette değil, seçilen günlerde), kişiye özel en az/en çok,
+  herkes için en çok, üst üste hafta sonu, haftalık en çok, izne çıkış (bölüm alışkanlığı:
+  izne cumadan çıkılır; dönüş günü nöbete açık), alan kapalı günler, orantılı adalet.
+- Her kural Kesin ya da Mümkünse; mümkünse ihlaller günlük + Excel Özet'te raporlanır.
+- "Bu ay A ile B aynı gün olmasın" Mazeretler'e yazılırsa da tanınır ve o ay kesin uygulanır.
+
+Henüz yapılmayanlar: Intel paketi,
 Apple Developer ID imzası, çizelgenin uygulama içinde görüntülenip elle düzenlenmesi.

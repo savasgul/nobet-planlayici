@@ -6,3 +6,8 @@ __pycache__/
 *.xlsx
 .DS_Store
 .venv.nosync/
+
+# Gerçek personel listeleri depoya girmez (KVKK)
+personel.csv
+personel_*.csv
+!ornek_veri/personel_ornek.csv

@@ -11,16 +11,19 @@ dağıtarak Excel'e yazılır.
 
 - Ay ve yıl seçimi; nöbete dahil olacak kişileri checkbox ile seçme
 - Kişi ve nöbet alanı yönetimi (varsayılan 4 alan; ekle / sil / yeniden adlandır)
-- **Kurallar metin alanı:** "Ayşe 3-5 arası mazeretli, 12'de nöbet istiyor; Burak hafta
+- **Mazeretler metin alanı:** "Ayşe 3-5 arası mazeretli, 12'de nöbet istiyor; Burak hafta
   sonları istemiyor" gibi serbest Türkçe cümleler. Claude (Anthropic API) bunları kişi
   bazında mazeret / nöbet istenen / nöbet istenmeyen günlere çevirir; kullanıcı onaylar.
   Kişi adları gönderilmeden önce `K01, K02…` kodlarına çevrilir.
+- **Kalıcı kurallar** (Ayarlar > Kurallar): iki kişi aynı gün nöbet tutmasın, belirli
+  günlerde birlikte, kişiye özel / genel aylık sınır, üst üste hafta sonu, haftalık sınır,
+  izne çıkış, alan kapalı günler, orantılı adalet. Her biri "Kesin" ya da "Mümkünse".
 - Çizelgeyi **Google OR-Tools** (CP-SAT) yerelde hesaplar: kesin kurallar asla çiğnenmez,
   ardından bağımsız bir doğrulamadan geçer.
 - Excel çıktısı Masaüstü'ne: günlük çizelge (hafta sonu yeşil, bayram kırmızı) + Özet
 - **Yıllık döküm:** her kişinin ay ay hafta içi / hafta sonu / bayram nöbet sayıları
 - Daha önce hazırlanmış aylık Excel'leri içe aktarma
-- İnternetsiz çalışma: API anahtarı yoksa basit yerel kural ayrıştırıcı
+- İnternetsiz çalışma: API anahtarı yoksa basit yerel ayrıştırıcı
 
 📖 **[Kullanım Kılavuzu](KULLANIM-KILAVUZU.md)**
 
@@ -33,7 +36,7 @@ uygulamayı Applications klasörüne sürükleyin. İlk açılışta simgeye **s
 Hazır paket **Apple Silicon** (M1 ve sonrası) Mac'ler içindir. Intel Mac için aşağıdaki
 "Paketleme" adımını bir Intel Mac'te çalıştırın.
 
-Kuralları Claude ile yorumlatmak için bir [Anthropic API anahtarı](https://console.anthropic.com/)
+Mazeretleri Claude ile yorumlatmak için bir [Anthropic API anahtarı](https://console.anthropic.com/)
 gerekir (Ayarlar > Genel). Bir yorumlama yaklaşık 0,03 dolar tutar. Anahtar olmadan da
 uygulama çalışır.
 
@@ -67,7 +70,7 @@ Komut satırı sürümü de korunur:
 |---|---|
 | `uygulama.py` | Masaüstü uygulamasının girişi |
 | `arayuz/` | PySide6 pencereleri (ana pencere, ayarlar, kural önizleme) |
-| `nobet/` | Çekirdek: çözücü (`cozucu`), doğrulama, Excel, kurallar (Claude + yerel), veri saklama |
+| `nobet/` | Çekirdek: çözücü (`cozucu`), doğrulama, Excel, mazeret yorumlama (`kurallar`: Claude + yerel), kalıcı kurallar (`kurallar_kalici`), veri saklama |
 | `nobet_planlayici.py` | Komut satırı arayüzü |
 | `tests/` | Birim testleri |
 | `docs/` | Kurallar, adalet hedefleri, veri modeli, karar geçmişi |

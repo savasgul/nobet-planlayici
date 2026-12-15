@@ -39,8 +39,12 @@ def _baslik(ws, satir, sutun, deger):
 # --------------------------------------------------------------------------
 # Aylık çizelge
 # --------------------------------------------------------------------------
+KAPALI = "—"  # kapalı alan-gün hücresi (Ayarlar > Kurallar > Alan kapalı)
+
+
 def excel_yaz(cizelge, kisiler, alanlar, yil, ay, hafta_sonu, kirmizi, yol,
-              istenmeyen_ihlal=None):
+              istenmeyen_ihlal=None, kural_raporu=None):
+    """kural_raporu: {"uygulanan": [...], "karsilanamayan": [...], "notlar": [...]} (Özet'in altına)"""
     n_gun = gun_sayisi(yil, ay)
     istenmeyen_ihlal = istenmeyen_ihlal or {}
 
@@ -60,7 +64,10 @@ def excel_yaz(cizelge, kisiler, alanlar, yil, ay, hafta_sonu, kirmizi, yol,
         t.alignment = Alignment(horizontal="center")
         dolgu = KIRMIZI if g in kirmizi else (YESIL if g in hafta_sonu else None)
         for a in range(len(alanlar)):
-            ws.cell(row=satir, column=a + 2, value=kisiler[cizelge[(g, a)]]["ad"])
+            k = cizelge.get((g, a))
+            c = ws.cell(row=satir, column=a + 2, value=kisiler[k]["ad"] if k is not None else KAPALI)
+            if k is None:
+                c.alignment = Alignment(horizontal="center")
         for j in range(1, len(basliklar) + 1):
             c = ws.cell(row=satir, column=j)
             c.border = KENAR
@@ -97,6 +104,21 @@ def excel_yaz(cizelge, kisiler, alanlar, yil, ay, hafta_sonu, kirmizi, yol,
         oz.column_dimensions[get_column_letter(j)].width = 22
     oz.column_dimensions[get_column_letter(len(ozet_baslik) - 1)].width = 45
     oz.column_dimensions[get_column_letter(len(ozet_baslik))].width = 24
+
+    if kural_raporu and (kural_raporu.get("uygulanan") or kural_raporu.get("notlar")):
+        r = len(kisiler) + 4
+        oz.cell(row=r, column=1, value="Uygulanan kurallar").font = Font(bold=True)
+        for metin in kural_raporu.get("uygulanan") or ["(yok)"]:
+            r += 1
+            oz.cell(row=r, column=1, value=metin)
+        for metin in kural_raporu.get("notlar") or []:
+            r += 1
+            oz.cell(row=r, column=1, value=metin)
+        r += 2
+        oz.cell(row=r, column=1, value="Karşılanamayan 'mümkünse' kurallar").font = Font(bold=True)
+        for metin in kural_raporu.get("karsilanamayan") or ["Hepsi karşılandı."]:
+            r += 1
+            oz.cell(row=r, column=1, value=metin)
 
     wb.save(yol)
 

@@ -1,4 +1,4 @@
-"""Ana pencere: ay/yıl, kişi seçimi, özel günler, kurallar, çizelge oluşturma."""
+"""Ana pencere: ay/yıl, kişi seçimi, özel günler, mazeretler, çizelge oluşturma."""
 import os
 import subprocess
 import time
@@ -16,7 +16,9 @@ from nobet.depo import Depo, api_anahtari_oku
 from nobet.girdi import aylik_excel_oku
 from nobet.kurallar import ClaudeHatasi, claude_yorumla, yerel_yorumla
 from nobet.planlama import cozucu_girdisi, plan_olustur
-from nobet.takvim import AY_ADLARI, SABIT_TATILLER, gun_sayisi
+from nobet.takvim import (
+    AY_ADLARI, dini_bayram_bilinir_mi, gun_sayisi, resmi_tatiller, tatil_adi,
+)
 
 from .ayarlar import AyarlarPenceresi
 from .isci import Isci
@@ -65,12 +67,15 @@ class AnaPencere(QMainWindow):
 
         ayarlar = QPushButton("Ayarlar…")
         ayarlar.clicked.connect(self._ayarlari_ac)
+        self.kural_etiket = QLabel()
+        self.kural_etiket.setStyleSheet("color: gray;")
         ust = QHBoxLayout()
         ust.addWidget(QLabel("Ay:"))
         ust.addWidget(self.ay_secim)
         ust.addWidget(QLabel("Yıl:"))
         ust.addWidget(self.yil_secim)
         ust.addStretch()
+        ust.addWidget(self.kural_etiket)
         ust.addWidget(ayarlar)
 
         # --- sol: kişiler ------------------------------------------------
@@ -95,7 +100,8 @@ class AnaPencere(QMainWindow):
         self.gun_izgara = QGridLayout(self.gun_kutu)
         self.gun_dugmeleri = {}
         gun_aciklama = QLabel("Kırmızı günler Excel'de kırmızı görünür, adalette ve yıllık "
-                              "dökümde 'bayram/tatil' sayılır. Resmi tatiller otomatik seçilir.")
+                              "dökümde 'bayram/tatil' sayılır. Resmi tatiller ve dini bayramlar "
+                              "(arife dahil) otomatik seçilir; tıklayarak değiştirebilirsiniz.")
         gun_aciklama.setWordWrap(True)
         gun_aciklama.setStyleSheet("color: gray;")
         orta = QVBoxLayout()
@@ -107,13 +113,13 @@ class AnaPencere(QMainWindow):
         self.kural_alani = QPlainTextEdit()
         self.kural_alani.setPlaceholderText(KURAL_ORNEGI)
         self.kural_alani.textChanged.connect(self._kural_metni_degisti)
-        self.yorumla_dugme = QPushButton("Kuralları yorumla")
+        self.yorumla_dugme = QPushButton("Mazeretleri yorumla")
         self.yorumla_dugme.clicked.connect(self._kurallari_yorumla)
-        self.goster_dugme = QPushButton("Onaylanan kuralları göster")
+        self.goster_dugme = QPushButton("Onaylanan mazeretleri göster")
         self.goster_dugme.clicked.connect(self._onaylananlari_goster)
         self.kural_durum = QLabel()
         self.kural_durum.setWordWrap(True)
-        kural_kutu = QGroupBox("Kurallar (mazeret, nöbet istenen / istenmeyen günler)")
+        kural_kutu = QGroupBox("Mazeretler (mazeret, nöbet istenen / istenmeyen günler)")
         krd = QVBoxLayout(kural_kutu)
         krd.addWidget(self.kural_alani)
         satir = QHBoxLayout()
@@ -138,7 +144,7 @@ class AnaPencere(QMainWindow):
         self.iptal_dugme.clicked.connect(self._iptal)
         self.varyasyon = QSpinBox()
         self.varyasyon.setRange(1, 999)
-        self.varyasyon.setToolTip("Aynı kurallarla farklı bir çizelge için numarayı değiştirin")
+        self.varyasyon.setToolTip("Aynı mazeretlerle farklı bir çizelge için numarayı değiştirin")
         yillik = QPushButton("Yıllık çizelge…")
         yillik.clicked.connect(self._yillik_cizelge)
         ice_aktar = QPushButton("Eski Excel içe aktar…")
@@ -172,6 +178,7 @@ class AnaPencere(QMainWindow):
         self.setCentralWidget(kok)
 
         self._kisileri_doldur()
+        self._kural_etiketi_guncelle()
         self._ay_degisti()
         if not self.depo.kisiler:
             self._yaz("Henüz kişi yok. Ayarlar > Kişiler'den ekleyin ya da CSV'den içe aktarın.")
@@ -254,6 +261,9 @@ class AnaPencere(QMainWindow):
         self._kural_durumu_guncelle()
         self._gunleri_ciz()
         self.gun_kutu.setTitle(f"Özel / kırmızı günler — {AY_ADLARI[self.ay - 1]} {self.yil}")
+        if not dini_bayram_bilinir_mi(self.yil):
+            self._yaz(f"Not: {self.yil} yılının dini bayram tarihleri uygulamada yok; bayram ve "
+                      "arife günlerini takvimden elle işaretleyin.")
         if self.depo.arsiv_var_mi(self.yil, self.ay):
             self._yaz(f"Not: {AY_ADLARI[self.ay - 1]} {self.yil} arşivde var; yeniden oluşturursanız "
                       "arşivdeki kayıt yenisiyle değişir.")
@@ -270,7 +280,7 @@ class AnaPencere(QMainWindow):
             etiket.setAlignment(Qt.AlignCenter)
             self.gun_izgara.addWidget(etiket, 0, j)
         kayitli = self.depo.ayarlar.setdefault("ozel_gunler", {}).get(self._ozel_anahtar())
-        resmi = {g for g in range(1, gun_sayisi(self.yil, self.ay) + 1) if (self.ay, g) in SABIT_TATILLER}
+        resmi = resmi_tatiller(self.yil, self.ay)
         secili = set(kayitli) if kayitli is not None else resmi
         ilk = date(self.yil, self.ay, 1).weekday()
         for g in range(1, gun_sayisi(self.yil, self.ay) + 1):
@@ -286,7 +296,7 @@ class AnaPencere(QMainWindow):
                 % ("background: #C6E8A0;" if hafta_sonu else "")
             )
             if g in resmi:
-                d.setToolTip("Resmi tatil")
+                d.setToolTip(tatil_adi(self.yil, self.ay, g))
             d.toggled.connect(self._ozel_gun_degisti)
             konum = ilk + g - 1
             self.gun_izgara.addWidget(d, 1 + konum // 7, konum % 7)
@@ -307,28 +317,30 @@ class AnaPencere(QMainWindow):
     def _kural_durumu_guncelle(self):
         metin = self.kural_alani.toPlainText().strip()
         if not metin:
-            self.kural_durum.setText("Kural yok: yalnızca temel kurallar ve adalet hedefleri uygulanır.")
+            self.kural_durum.setText("Mazeret yazılmadı: yalnızca temel kurallar ve adalet hedefleri uygulanır.")
             self.kural_durum.setStyleSheet("color: gray;")
         elif self.kural_sonucu is not None and metin == self.onaylanan_metin:
             n = len(self.kural_sonucu.kurallar)
             ek = ""
+            if self.kural_sonucu.ciftler:
+                ek += f", {len(self.kural_sonucu.ciftler)} “aynı gün olmasın” çifti"
             if self.kural_sonucu.kullanim and self.kural_sonucu.kullanim.get("dolar") is not None:
                 ek = f", yaklaşık ${self.kural_sonucu.kullanim['dolar']:.3f}"
-            self.kural_durum.setText(f"✓ Onaylandı: {n} kişi için kural ({self.kural_sonucu.kaynak}{ek}).")
+            self.kural_durum.setText(f"✓ Onaylandı: {n} kişi için mazeret/istek ({self.kural_sonucu.kaynak}{ek}).")
             self.kural_durum.setStyleSheet("color: green;")
         else:
-            self.kural_durum.setText("Kurallar henüz yorumlanmadı ya da metin değişti — "
-                                     "'Kuralları yorumla' ile onaylayın.")
+            self.kural_durum.setText("Mazeretler henüz yorumlanmadı ya da metin değişti — "
+                                     "'Mazeretleri yorumla' ile onaylayın.")
             self.kural_durum.setStyleSheet("color: #B35C00;")
         self.goster_dugme.setEnabled(self.kural_sonucu is not None)
 
     def _kurallari_yorumla(self):
         metin = self.kural_alani.toPlainText().strip()
         if not metin:
-            QMessageBox.information(self, "Kurallar", "Kurallar alanı boş.")
+            QMessageBox.information(self, "Mazeretler", "Mazeretler alanı boş.")
             return
         if not self.depo.kisiler:
-            QMessageBox.information(self, "Kurallar", "Önce Ayarlar'dan kişi ekleyin.")
+            QMessageBox.information(self, "Mazeretler", "Önce Ayarlar'dan kişi ekleyin.")
             return
         adlar = [k["ad"] for k in self.depo.kisiler]
         yil, ay = self.yil, self.ay
@@ -345,7 +357,7 @@ class AnaPencere(QMainWindow):
         model = self.depo.ayarlar["model"]
         effort = self.depo.ayarlar["effort"]
         kirmizi = self._kirmizi_gunler()
-        self._yaz(f"Kurallar Claude ile yorumlanıyor ({model}, effort {effort})…")
+        self._yaz(f"Mazeretler Claude ile yorumlanıyor ({model}, effort {effort})…")
         self._mesgul(True, "Claude yorumluyor…")
         self._isci = Isci(lambda: claude_yorumla(metin, adlar, yil, ay, anahtar, model, effort, kirmizi))
         self._isci.bitti.connect(lambda s: (self._mesgul(False), self._onizlemeyi_ac(s, metin)))
@@ -373,7 +385,9 @@ class AnaPencere(QMainWindow):
         if pencere.exec() and pencere.onaylanan is not None:
             self.kural_sonucu = pencere.onaylanan
             self.onaylanan_metin = metin
-            self._yaz(f"Kurallar onaylandı ({len(self.kural_sonucu.kurallar)} kişi).")
+            cift = len(self.kural_sonucu.ciftler)
+            self._yaz(f"Mazeretler onaylandı ({len(self.kural_sonucu.kurallar)} kişi"
+                      + (f", {cift} “aynı gün olmasın” çifti" if cift else "") + ").")
         self._kural_durumu_guncelle()
 
     def _onaylananlari_goster(self):
@@ -386,9 +400,9 @@ class AnaPencere(QMainWindow):
         metin = self.kural_alani.toPlainText().strip()
         if metin and (self.kural_sonucu is None or metin != self.onaylanan_metin):
             QMessageBox.information(
-                self, "Kurallar onaylanmadı",
-                "Kurallar alanında yorumlanmamış/değişmiş metin var. Önce 'Kuralları yorumla' "
-                "ile kuralları onaylayın (ya da alanı boşaltın).",
+                self, "Mazeretler onaylanmadı",
+                "Mazeretler alanında yorumlanmamış/değişmiş metin var. Önce 'Mazeretleri yorumla' "
+                "ile onaylayın (ya da alanı boşaltın).",
             )
             return
         if self.depo.arsiv_var_mi(self.yil, self.ay):
@@ -414,7 +428,8 @@ class AnaPencere(QMainWindow):
             self._cozucu = s
 
         self._isci = Isci(lambda: plan_olustur(self.depo, yil, ay, kisiler, alanlar, kirmizi,
-                                               MASAUSTU, seed=seed, cozucu_kaydet=kaydet))
+                                               MASAUSTU, seed=seed, cozucu_kaydet=kaydet,
+                                               kural_sonucu=kural))
         self._isci.bitti.connect(self._cizelge_bitti)
         self._isci.hata.connect(self._cizelge_hatasi)
         self._isci.start()
@@ -502,6 +517,11 @@ class AnaPencere(QMainWindow):
         pencere = AyarlarPenceresi(self.depo, self)
         pencere.exec()
         self._kisileri_doldur()
+        self._kural_etiketi_guncelle()
+
+    def _kural_etiketi_guncelle(self):
+        n = sum(1 for k in self.depo.kurallar if k.get("acik", True))
+        self.kural_etiket.setText(f"Etkin kurallar: {n} (Ayarlar > Kurallar)")
 
     def closeEvent(self, olay):
         if self._isci is not None and self._isci.isRunning():

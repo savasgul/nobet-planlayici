@@ -33,7 +33,7 @@ Sağ üstteki **Ayarlar…** düğmesine basın.
   önceki ayda tuttuğu son nöbetin tarihini yazın (ör. `28.11.2026`). Böylece ay başında
   dinlenme süresine uyulur. Sonraki aylarda uygulama bunu kendisi hesaplar.
 - **CSV'den içe aktar:** Elinizde `ad;izin_gunleri;alanlar;onceki_nobet` başlıklı bir liste
-  varsa kişileri topluca ekler (izin sütunu alınmaz; izinleri Kurallar'a yazın).
+  varsa kişileri topluca ekler (izin sütunu alınmaz; izinleri Mazeretler alanına yazın).
 - **Sil:** Kişiyi listeden çıkarır. Geçmiş aylardaki nöbetleri yıllık dökümde kalır.
 
 ### 2.2 Alanlar
@@ -48,12 +48,42 @@ Sağ üstteki **Ayarlar…** düğmesine basın.
 - **İki nöbet arası en az gün farkı:** `3` = iki nöbet arasında en az 2 boş gün
   (5'inde tutan en erken 8'inde tutar). Kişi sayısı azsa `2` yapılabilir.
 - **Çözücü süre sınırı:** Çizelge hesaplaması için ayrılan süre (varsayılan 30 sn).
-- **Claude modeli / Effort:** Kuralları yorumlayan yapay zekâ ayarı. Varsayılanlar
+- **Claude modeli / Effort:** Mazeretleri yorumlayan yapay zekâ ayarı. Varsayılanlar
   (`claude-opus-5-5`, `high`) önerilir.
 - **Claude API anahtarı:** Anthropic'ten aldığınız anahtarı (`sk-ant-…`) yapıştırıp
   **Anahtarı kaydet**'e basın. Anahtar Mac'in Anahtar Zinciri'nde güvenle saklanır.
-  Anahtar olmadan da uygulama çalışır; o zaman kurallar basit bir yerel yöntemle okunur
+  Anahtar olmadan da uygulama çalışır; o zaman mazeretler basit bir yerel yöntemle okunur
   (bkz. 4.3).
+
+### 2.4 Kurallar (her ay kendiliğinden uygulanan)
+Bölümünüzün aydan aya değişmeyen kuralları buraya **bir kez** girilir; her çizelgede
+kendiliğinden uygulanır. Kod ya da yeniden kurulum gerekmez.
+
+- **Kural ekle…** → kural türünü seçin, istenen bilgileri doldurun, **Tamam**.
+- Listede bir kurala çift tıklayarak ya da **Düzenle…** ile değiştirin; **Sil** ile silin.
+- Kuralın başındaki kutucuğu kaldırırsanız kural silinmeden **geçici olarak kapanır**.
+- Her kural **Kesin** (asla çiğnenmez) ya da **Mümkünse** (uyulmaya çalışılır, uyulamazsa
+  günlükte ve Excel'in Özet sayfasında yazılır) olabilir.
+
+| Kural türü | Örnek | Varsayılan |
+|---|---|---|
+| İki kişi aynı gün nöbet tutmasın | Küçük çocuğu olan eşler | Kesin |
+| İki kişi belirli günlerde birlikte nöbet tutsun | Yeni asistan ile kıdemli, her salı | Mümkünse |
+| Kişiye özel aylık en az / en çok nöbet | Bölüm başkanı ayda en çok 4 | Kesin |
+| Herkes için aylık en çok nöbet | Kimse ayda 9'dan fazla tutmasın | Kesin |
+| Üst üste iki hafta sonu nöbet olmasın | Ay geçişinde önceki aya da bakılır | Mümkünse |
+| Bir haftada (Pzt–Paz) en çok N nöbet | Haftada en çok 2 | Mümkünse |
+| İzne çıkış | İzin pazartesi başlıyorsa cuma, cumartesi, pazar nöbet yazılmaz (perşembe nöbetinin ertesi izne çıkılır); izin çarşamba başlıyorsa salı yazılmaz | Kesin |
+| Alan belirli günlerde kapalı | Kadın Doğum ameliyathanesi pazarları nöbetsiz; Excel'de “—” | Her zaman kesin |
+| Nöbet sayısı müsait gün sayısıyla orantılı | Çok izinli kişiye daha az nöbet düşer | Aç / kapa |
+
+Notlar:
+- İzne çıkış kuralı izin günlerini o ayın Mazeretler alanından alır. İzinden dönüş günü
+  normal nöbete açıktır; istisna varsa Mazeretler'e yazın.
+- Kuralda adı geçen kişi o ay nöbete dahil değilse kural o ay atlanır ve günlükte belirtilir.
+- Bir kişiyi silerseniz onu içeren kurallar da silinir (uygulama önce sorar).
+- Ana ekranın sağ üstünde **"Etkin kurallar: N"** yazar.
+- Listede olmayan yeni bir kural *türü* gerekirse proje klasöründe Claude Code ile eklenir.
 
 **Kaydet** ile çıkın.
 
@@ -72,11 +102,16 @@ Soldaki listede o ay nöbet tutacak kişileri işaretleyin (**Tümünü seç / H
 Ortadaki takvimde bayram ve tatil günlerine tıklayın (kırmızı olur).
 - Sabit resmi tatiller (1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos,
   29 Ekim) kendiliğinden seçilidir.
-- **Ramazan ve Kurban Bayramı her yıl değiştiği için elle işaretlenmelidir.**
+- **Ramazan ve Kurban Bayramı** (arife günleri dahil) 2026–2030 yılları için Diyanet
+  takviminden kendiliğinden seçilidir. Arife yarım gün tatil olduğu için işaretlidir;
+  istemezseniz tıklayıp kaldırın. Bir günün üzerine gelince adı görünür (ör. 19 Mayıs 2027:
+  "Atatürk'ü Anma, Gençlik ve Spor Bayramı + Kurban Bayramı 4. gün").
+- 2030'dan sonraki yıllarda bayramları elle işaretleyin (uygulama günlükte hatırlatır).
+- 28 Ekim (yarım gün) ve 31 Aralık gibi günleri isterseniz elle işaretleyin.
 - Kırmızı günler Excel'de kırmızı görünür, hafta sonlarıyla birlikte "ağır gün" sayılıp
   kişiler arasında eşit dağıtılmaya çalışılır ve yıllık dökümde "Bayram" sütununa yazılır.
 
-### Adım 4 — Kurallar
+### Adım 4 — Mazeretler
 Sağdaki kutuya o ayın isteklerini **normal cümlelerle** yazın. Örnekler:
 
 ```
@@ -86,7 +121,7 @@ Cemre Aydın 24'ünden 26'sına kadar kongrede; 31'inde tutmak istemiyor.
 İlker Şen ayın 20'sinde nöbet istiyor, cumaları mümkünse olmasın.
 ```
 
-Üç tür kural vardır:
+Üç tür kayıt vardır:
 
 | Tür | Ne demek | Örnek ifadeler | Uygulama nasıl davranır |
 |---|---|---|---|
@@ -100,18 +135,22 @@ Cemre Aydın 24'ünden 26'sına kadar kongrede; 31'inde tutmak istemiyor.
 - "hafta sonları", "cumaları", "ayın ilk haftası", "yılbaşı gecesi" gibi ifadeler anlaşılır.
 - **Mazeretin nedenini (rapor, gebelik vb.) yazmayın**, yalnızca günler yeterlidir.
 - Metin her ay için ayrı saklanır; ay değiştirince o ayın metni gelir.
+- Yalnız bu aya özel bir **"aynı gün olmasın"** gerekiyorsa buraya da yazabilirsiniz:
+  `Murat Çetin ile Nihan Acar bu ay aynı gün nöbet tutmasın`. Onay penceresinde ayrı bir
+  tabloda görünür ve o ay kesin uygulanır. Kalıcı olanları Ayarlar > Kurallar'a girin;
+  başka türden kurallar (sayı sınırı, birlikte nöbet vb.) bu alandan uygulanmaz.
 
-### Adım 5 — Kuralları yorumla ve onayla
-**Kuralları yorumla**'ya basın. Birkaç saniye içinde bir onay penceresi açılır:
+### Adım 5 — Mazeretleri yorumla ve onayla
+**Mazeretleri yorumla**'ya basın. Birkaç saniye içinde bir onay penceresi açılır:
 - Tabloda her kişi için mazeret / nöbet istenen / istenmeyen günler görünür.
 - Hücreleri düzeltebilirsiniz: günleri `3-5 12` biçiminde yazın (3, 4, 5 ve 12).
-- **Satır ekle / Seçili satırı sil** ile kural ekleyip çıkarabilirsiniz.
+- **Satır ekle / Seçili satırı sil** ile kayıt ekleyip çıkarabilirsiniz.
 - Üstteki **"Dikkat edilmesi gerekenler"** listesini okuyun: anlaşılamayan cümleler,
   listede olmayan isimler, başka aya ait tarihler burada yazar.
 - Doğruysa **Onayla**. Kutunun altında yeşil "✓ Onaylandı" yazısı görünür.
 
 Metni sonradan değiştirirseniz yeniden yorumlamanız gerekir (uygulama uyarır).
-Kural yazmak zorunlu değildir; kutu boşsa yalnızca temel kurallar uygulanır.
+Mazeret yazmak zorunlu değildir; kutu boşsa yalnızca temel kurallar uygulanır.
 
 ### Adım 6 — Çizelge oluştur
 **Çizelge oluştur**'a basın. İlerleme çubuğu geçen süreyi gösterir (en çok ayarlardaki süre
@@ -120,8 +159,8 @@ kadar). **İptal** o ana kadar bulunan en iyi çizelgeyi kullanır.
 Bitince:
 - Excel dosyası **Masaüstü'ne** `nobet_2026_12.xlsx` gibi bir adla kaydedilir ve Finder'da
   gösterilir. Aynı adda dosya varsa `_2`, `_3` eklenir; eskisi silinmez.
-- Alttaki günlükte kişi başı en az / en çok nöbet sayısı ve karşılanamayan
-  "istenmeyen gün" istekleri yazar.
+- Alttaki günlükte kişi başı en az / en çok nöbet sayısı, uygulanan kurallar,
+  karşılanamayan "istenmeyen gün" istekleri ve karşılanamayan "mümkünse" kurallar yazar.
 
 **Beğenmediniz mi?** **Varyasyon** numarasını değiştirip (ör. 2) tekrar oluşturun; aynı
 kurallarla farklı bir dağılım gelir.
@@ -131,10 +170,11 @@ kurallarla farklı bir dağılım gelir.
 ## 4. Excel dosyası
 
 **1. sayfa (ör. `12-2026`):** Tarih ve her alan için nöbetçi. Hafta sonları yeşil, kırmızı
-günler kırmızı.
+günler kırmızı. Kapalı alan-günlerde “—” yazar.
 
 **2. sayfa "Özet":** Kişi başına toplam nöbet, hafta sonu/tatil nöbeti, alan dağılımı,
-nöbet günleri ve "İstenmeyen günde nöbet" (karşılanamayan istekler).
+nöbet günleri ve "İstenmeyen günde nöbet" (karşılanamayan istekler). Tablonun altında
+o ay uygulanan kurallar ve karşılanamayan "mümkünse" kurallar listelenir.
 
 ### Kurallar neye göre?
 
@@ -143,6 +183,7 @@ Kesin kurallar (hiç çiğnenmez):
 - Mazeretli günde nöbet yok; kişi yalnızca yetkin olduğu alanlara yazılır.
 - İki nöbet arasında en az ayarlanan gün kadar fark (ay geçişi dahil).
 - Nöbet istenen günde mutlaka nöbet.
+- Ayarlar > Kurallar'daki "Kesin" kurallar.
 
 Bunlara uyan çizelgeler arasından en adili seçilir: toplam nöbet sayıları birbirine yakın,
 hafta sonu/bayram nöbetleri eşit, herkes alanları arasında dönüşümlü; istenmeyen günlerden
@@ -178,7 +219,8 @@ yanında alan adları, altında tarih + nöbetçi adları. Kırmızı boyalı ta
 | Durum | Ne yapmalı |
 |---|---|
 | "Çözüm mümkün değil, önce şunlar düzeltilmeli" | Mesaj hangi kişi ve günde sorun olduğunu söyler (ör. aynı gün hem mazeret hem istek, bir günde yeterli kişi yok). Kuralı ya da kişi seçimini düzeltin. |
-| "Çözüm bulunamadı (INFEASIBLE)" | Kurallar birlikte sağlanamıyor: mazeretleri, istenen günleri ya da alan kısıtlarını gevşetin; kişi ekleyin veya en az gün farkını 2 yapın. |
+| "Çözüm bulunamadı (INFEASIBLE)" | Kurallar birlikte sağlanamıyor: mazeretleri, istenen günleri ya da alan kısıtlarını gevşetin; kişi ekleyin veya en az gün farkını 2 yapın. Ayarlar > Kurallar'daki bir kesin kuralı "Mümkünse" yapmak ya da geçici kapatmak da işe yarar. |
+| "Bu ay uygulanmadı: … nöbete dahil değil" | Kuralda adı geçen kişi bu ay seçili değil; bilgi amaçlıdır. |
 | "Çözüm bulunamadı (UNKNOWN)" | Süre yetmedi: Ayarlar > Genel'den süreyi artırın (ör. 120 sn). |
 | "API anahtarı yok" uyarısı | Ayarlar > Genel'den anahtarı kaydedin ya da yerel ayrıştırıcıyla devam edin. |
 | "Claude ile yorumlanamadı" | İnternet bağlantısını kontrol edin; uygulama yerel ayrıştırıcıyı önerir. |
@@ -200,13 +242,13 @@ Sonuç yine onay penceresinde gösterilir.
 
 ## 7. Gizlilik ve maliyet
 
-- **Gizlilik:** Kurallar Claude'a gönderilmeden önce kişi adları bilgisayarınızda
+- **Gizlilik:** Mazeretler Claude'a gönderilmeden önce kişi adları bilgisayarınızda
   `K01, K02…` kodlarına çevrilir; Claude isimleri görmez. (Ayarlar'da kayıtlı olmayan bir
   isim yazarsanız o isim kodlanamaz, olduğu gibi gider.) Mazeret nedenlerini yazmayın.
 - **Çizelgenin kendisi** bilgisayarınızda hesaplanır (Google OR-Tools); internet gerekmez,
   ücretsizdir.
-- **Maliyet:** Yalnızca "Kuralları yorumla" ücretlidir ve sizin API hesabınıza yazılır.
-  Ölçülen örnek: 8 satırlık kural metni ≈ **0,03 dolar**. Her yorumlamanın tutarı onay
+- **Maliyet:** Yalnızca "Mazeretleri yorumla" ücretlidir ve sizin API hesabınıza yazılır.
+  Ölçülen örnek: 8 satırlık mazeret metni ≈ **0,03 dolar**. Her yorumlamanın tutarı onay
   penceresinde ve günlükte gösterilir.
 
 ---
@@ -223,7 +265,7 @@ Tüm veriler bu klasördedir (Finder → Git → Klasöre Git… → yapıştır
 |---|---|
 | Kişiler, alanlar, ayarlar | `ayarlar.json` |
 | Oluşturulan aylar (yıllık döküm için) | `arsiv/` |
-| Her ayın kurallar metni | `kurallar/` |
+| Her ayın mazeret metni | `kurallar/` |
 
 - **Yedek:** Bu klasörü kopyalayın.
 - **Başka Mac'e taşıma:** Uygulamayı yeni Mac'e kurun, bir kez açıp kapatın, sonra bu klasörü

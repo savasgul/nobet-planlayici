@@ -156,6 +156,18 @@ class TestExcelIceAktar(unittest.TestCase):
             self.assertEqual(sorted(map(str, kayit["atamalar"])), sorted(map(str, arsiv["atamalar"])))
 
 
+class TestTakvim(unittest.TestCase):
+    def test_dini_bayramlar_otomatik(self):
+        from nobet.takvim import resmi_tatiller, tatil_adi
+        self.assertEqual(resmi_tatiller(2027, 3), {8, 9, 10, 11})        # Ramazan, arife 8 Mart
+        self.assertEqual(resmi_tatiller(2027, 5), {1, 15, 16, 17, 18, 19})  # 1 Mayıs + Kurban
+        # 19 Mayıs 2027: hem Atatürk'ü Anma hem Kurban Bayramı 4. gün
+        self.assertEqual(tatil_adi(2027, 5, 19),
+                         "Atatürk'ü Anma, Gençlik ve Spor Bayramı + Kurban Bayramı 4. gün")
+        self.assertIn("arifesi", tatil_adi(2028, 2, 25))
+        self.assertEqual(resmi_tatiller(2026, 12), set())
+
+
 class TestKurallar(unittest.TestCase):
     ADLAR = ["Dr. Ayşe Kara", "Dr. Ali Kara", "Dr. İlker Şen"]
 
