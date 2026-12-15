@@ -62,7 +62,10 @@ Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PyS
 - Yeni bir kural eklendiğinde üç yer birlikte güncellenmeli: model (`coz`),
   bağımsız doğrulama (`dogrula`) ve ilgili `docs/` dosyası; mümkünse `on_kontrol` da.
 - Claude'a giden kural metninde kişi adları `kurallar.maskele` ile kodlanır; bu korunmalı.
-- Python ortamı: proje kökündeki `.venv`.
+- Python ortamı: `.venv` → `.venv.nosync` kısayolu. Klasör iCloud ile eşitlenen Masaüstü'nde;
+  iCloud `.venv` içindeki dosyaları buluta taşıyıp Qt'yi bozuyordu, `.nosync` eşitlenmez.
+- GitHub: https://github.com/savasgul/nobet-planlayici (public). Commit e-postası GitHub
+  noreply adresi (depo yerel ayarı). Kişisel veri, yol, anahtar konumu depoya yazılmaz.
 - Gerçek personel verisi (izin nedenleri, sağlık raporu, gebelik vb.) kişisel ve hassas
   veridir (KVKK). Repoya, örnek dosyalara veya dış servislere konmaz; örneklerde
   hayali isimler kullanılır.
