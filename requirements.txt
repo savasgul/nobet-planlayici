@@ -1,0 +1,5 @@
+ortools>=9.15
+openpyxl>=3.1
+PySide6>=6.10
+anthropic>=2.21
+keyring>=25
