@@ -113,3 +113,80 @@ testler (sabit seed, `num_workers = 1`).
 
 Henüz yapılmayanlar: Intel paketi,
 Apple Developer ID imzası, çizelgenin uygulama içinde görüntülenip elle düzenlenmesi.
+
+## Planlanan: Birikimli adalet (16.12.2026, karar bekliyor, uygulanmadı)
+
+Kaynak: `11-ek-kural-onerileri.md` öneri 22. Sorular diğer Mac'teki kullanıcıya iletildi;
+yanıtlar gelince bu bölüm güncellenip onaydan sonra kodlanacak.
+
+### Sorun
+
+Bugün her ayın adaleti sıfırdan hesaplanır. Arşivden yalnız önceki ayın son günleri
+kullanılır (dinlenme aralığı, K5, K6). Geçmiş aylarda fazla hafta sonu ya da bayram tutan
+biri yeni ayda bunun karşılığını almaz; fark yalnız "Yıllık çizelge" Excel'inde görünür.
+
+### Önerilen çözüm (yapay zekâ kullanılmaz, hesap OR-Tools'ta)
+
+1. Sayım: `cikti.yillik_sayimlar` mantığıyla arşivden, seçilen dönemde her kişinin toplam,
+   hafta sonu ve bayram nöbetleri sayılır.
+2. Beklenen pay: aynı dönemde ekipteki payına göre "tutması beklenen" sayı hesaplanır.
+   Fark = tutulan − beklenen (artı: fazla tutmuş, eksi: eksik tutmuş).
+3. Çözücü: bu ayın hedefi (Hedef 1/5 toplam, Hedef 2 ağır gün) farkın bir kısmı kadar
+   kaydırılır; eksik tutan biraz fazla, fazla tutan biraz az alır. Sert kurallar değişmez.
+4. Ayarlar > Kurallar'a yeni tür **K10 Birikimli adalet** (aç/kapa + seçenekler).
+   Kalıcı kural yolu: `kurallar_kalici`, `cozucu._kurallari_ekle`, `arayuz/kural_duzenle.py`,
+   `dogrula`/rapor, test, `03` ve `04`.
+5. Arşiv kaydına o ayın mazeret gün sayıları eklenir (yalnız sayı, neden yok), böylece
+   izinli ay "borç" sayılmaz. Eski kayıtlarda bu bilgi yoktur.
+6. Excel Özet'e iki sütun: kişinin aya hangi farkla girdiği ve ay sonunda kalan fark.
+
+### Karar verilecek sorular (diğer kullanıcıya iletilecek metin)
+
+> Nöbet Planlayıcı'ya "geçmiş ayları da hesaba katan adalet" eklemeyi düşünüyoruz:
+> önceki aylarda az nöbet (ya da az hafta sonu / bayram) tutan biri yeni ayda biraz
+> daha fazla, çok tutan biraz daha az alacak. Aşağıdaki sorulara yanıtınız lazım.
+> Her soruda önerdiğimiz seçenek işaretli; katılıyorsanız "öneri uygun" demeniz yeterli.
+>
+> **1. Ne kadar geriye bakılsın?**
+> a) Yalnız bu takvim yılı (her Ocak sıfırlanır)
+> b) Son 12 ay (kayan)
+> c) Son 6 ay (kayan) ← öneri: eski dengesizlik yıllarca taşınmaz, Ocak'ta ani sıfırlanma olmaz
+>
+> **2. Neler dengelensin?** (birden fazla seçilebilir)
+> a) Toplam nöbet sayısı
+> b) Hafta sonu nöbetleri
+> c) Bayram / resmî tatil nöbetleri
+> ← öneri: üçü de, ayrı ayrı. Bayramlar az olduğu için tek ayda dengelenemez; asıl
+> fayda burada.
+>
+> **3. İzinli, raporlu ya da uzun süre yok olan biri "borçlu" sayılmasın. Nasıl?**
+> a) Otomatik: kişinin o aydaki mazeret günleri kadar beklentisi düşürülür
+> b) Elle: Ayarlar'da kişi için "bu ay hesaba katılmasın" işaretlenir (doğum izni, uzun rapor)
+> ← öneri: ikisi birlikte. Not: Eylül–Aralık 2026 arşivinde izin bilgisi yok; o aylar
+> için gerekirse (b) ile düzeltilir.
+>
+> **4. Telafi ne kadar hızlı olsun?**
+> a) Tek ayda tamamen kapatılsın
+> b) Bir ayda en çok 1 nöbet fazla/eksik (hafta sonu ve bayram için de en çok 1) ← öneri
+> c) Her ay farkın yarısı kapatılsın
+>
+> **5. Yeni başlayan ya da aradan sonra dönen kişi nasıl sayılsın?**
+> a) Yalnız bulunduğu aylarla karşılaştırılsın, öncesi yok sayılsın ← öneri
+> b) Ekip ortalamasıyla başlamış sayılsın
+>
+> **6. Çatışma olursa hangisi önce gelsin?**
+> Kişinin bu ay "nöbet istemediği günler" ile geçmiş dengesi çakışabilir.
+> a) İstenmeyen günler önce, geçmiş dengesi sonra ← öneri
+> b) Geçmiş dengesi önce
+>
+> **7. Bu özellik açık mı gelsin?**
+> a) Varsayılan kapalı, Ayarlar > Kurallar'dan açılsın ← öneri
+> b) Varsayılan açık
+
+### Başlamadan önce netleşmesi gerekenler (veri)
+
+- Her Mac kendi arşiviyle hesaplar. Diğer Mac'te geçmiş aylar arşivde yoksa
+  "Eski Excel içe aktar…" ile eklenmeli; yoksa o Mac'te geçmiş sıfır sayılır.
+- Eylül–Kasım 2026 alan adı eşlemesi (sırayla eşlendi) doğrulanmalı.
+- Arşivde olup Ayarlar'da olmayan kişiler eklenmeli; eklenmezse geçmişleri sayılmaz,
+  adı farklı yazılmışsa aynı kişi iki kişi gibi görünür.
