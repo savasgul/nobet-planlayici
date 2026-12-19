@@ -71,8 +71,9 @@ Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PyS
   on_kontrol_kurallar), `cozucu._kurallari_ekle`, `arayuz/kural_duzenle.py`, test, `docs/03`.
 - Gerçek personel listesi `personel.csv` (proje kökünde) `.gitignore`'dadır; depoya girmez.
 - Claude'a giden kural metninde kişi adları `kurallar.maskele` ile kodlanır; bu korunmalı.
-- Python ortamı: `.venv` → `.venv.nosync` kısayolu. Klasör iCloud ile eşitlenen Masaüstü'nde;
-  iCloud `.venv` içindeki dosyaları buluta taşıyıp Qt'yi bozuyordu, `.nosync` eşitlenmez.
+- Python ortamı: düz `.venv`. Proje 19.12.2026'da iCloud ile eşitlenmeyen bir klasöre
+  taşındı ve sanal ortam orada yeniden kuruldu. Proje yeniden iCloud'lu bir klasöre
+  konursa README'deki `.venv.nosync` yöntemi gerekir (iCloud `.venv`'i buluta taşıyıp Qt'yi bozar).
 - GitHub: https://github.com/savasgul/nobet-planlayici (public). Commit e-postası GitHub
   noreply adresi (depo yerel ayarı). Kişisel veri, yol, anahtar konumu depoya yazılmaz.
 - Gerçek personel verisi (izin nedenleri, sağlık raporu, gebelik vb.) kişisel ve hassas
