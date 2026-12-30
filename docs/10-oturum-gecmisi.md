@@ -121,3 +121,5 @@ adalet; Intel paketi; Developer ID imzası; uygulama içinde çizelge görüntü
   çubuğun içine yazı çizmez). Çözücü kalan işi bildirmediği için yüzde süre sınırına göredir,
   %100 yalnız iş başarıyla bitince. Claude yorumlamasında süre belirsiz: çubuk hareketli kalır.
 - v1.3.0 ve v1.3.1 Windows exe'siyle ön sürüm olarak yayımlandı. Testler: 38.
+- Kullanıcı gerçek Windows bilgisayarındaki denemenin iyi geçtiğini bildirdi; `windows` dalı `main`'e
+  alındı, v1.3.1 Mac dmg'si de eklenerek asıl sürüm yapıldı.
