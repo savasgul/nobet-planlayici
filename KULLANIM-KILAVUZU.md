@@ -8,6 +8,8 @@ Bu kılavuz uygulamayı kullanacak kişiler içindir; programlama bilgisi gerekm
 
 ## 1. Kurulum
 
+### Mac
+
 1. `NobetPlanlayici.dmg` dosyasını çift tıklayıp açın.
 2. Açılan pencerede **Nobet Planlayici** simgesini yanındaki **Applications** (Uygulamalar)
    klasörüne sürükleyin.
@@ -21,6 +23,16 @@ Bu kılavuz uygulamayı kullanacak kişiler içindir; programlama bilgisi gerekm
 > **Uyumluluk:** Hazır paket Apple Silicon (M1, M2, M3, M4…) işlemcili Mac'lerde çalışır.
 > Intel işlemcili bir Mac için paketin o Mac'te yeniden hazırlanması gerekir
 > (bkz. README, "Geliştirme").
+
+### Windows
+1. `NobetPlanlayici-Kurulum.exe` dosyasını çift tıklayın ve adımları izleyin.
+2. **"Windows kişisel bilgisayarınızı korudu"** uyarısı çıkarsa **Ek bilgi → Yine de çalıştır**
+   deyin (uygulama ücretli yayımcı imzası taşımaz; yalnız ilk seferde çıkar).
+3. Kurulum yalnız sizin kullanıcınıza yapılır, yönetici parolası istemez. Kurum bilgisayarında
+   program kurulumu engelliyse bilgi işlem biriminden izin isteyin.
+4. Güncellerken yeni kurulum dosyasını çalıştırmanız yeterlidir; verileriniz korunur.
+
+> **Uyumluluk:** 64 bit Windows 10 (1809 ve sonrası) ve Windows 11.
 
 ---
 
@@ -53,7 +65,8 @@ Sağ üstteki **Ayarlar…** düğmesine basın.
 - **Claude modeli / Effort:** Mazeretleri yorumlayan yapay zekâ ayarı. Varsayılanlar
   (`claude-opus-5-5`, `high`) önerilir.
 - **Claude API anahtarı:** Anthropic'ten aldığınız anahtarı (`sk-ant-…`) yapıştırıp
-  **Anahtarı kaydet**'e basın. Anahtar Mac'in Anahtar Zinciri'nde güvenle saklanır.
+  **Anahtarı kaydet**'e basın. Anahtar bilgisayarın güvenli deposunda saklanır
+  (Mac: Anahtar Zinciri, Windows: Kimlik Bilgisi Yöneticisi).
   Anahtar olmadan da uygulama çalışır; o zaman mazeretler basit bir yerel yöntemle okunur
   (bkz. 4.3).
 
@@ -173,7 +186,7 @@ Mazeret yazmak zorunlu değildir; kutu boşsa yalnızca temel kurallar uygulanı
 kadar). **İptal** o ana kadar bulunan en iyi çizelgeyi kullanır.
 
 Bitince:
-- Excel dosyası **Masaüstü'ne** `nobet_2026_12.xlsx` gibi bir adla kaydedilir ve Finder'da
+- Excel dosyası **Masaüstü'ne** `nobet_2026_12.xlsx` gibi bir adla kaydedilir ve klasöründe
   gösterilir. Aynı adda dosya varsa `_2`, `_3` eklenir; eskisi silinmez.
 - Alttaki günlükte kişi başı en az / en çok nöbet sayısı, uygulanan kurallar,
   karşılanamayan "istenmeyen gün" istekleri ve karşılanamayan "mümkünse" kurallar yazar.
@@ -238,7 +251,7 @@ yanında alan adları, altında tarih + nöbetçi adları. Kırmızı boyalı ta
 | "Çözüm bulunamadı (INFEASIBLE)" | Kurallar birlikte sağlanamıyor: mazeretleri, istenen günleri ya da alan kısıtlarını gevşetin; kişi ekleyin veya en az gün farkını 2 yapın. Ayarlar > Kurallar'daki bir kesin kuralı "Mümkünse" yapmak ya da geçici kapatmak da işe yarar. |
 | "Bu ay uygulanmadı: … nöbete dahil değil" | Kuralda adı geçen kişi bu ay seçili değil; bilgi amaçlıdır. |
 | "Çözüm bulunamadı (UNKNOWN)" | Süre yetmedi: Ayarlar > Genel'den süreyi artırın (ör. 120 sn). |
-| "API anahtarı yok" uyarısı | Anahtar her Mac'te ayrı kaydedilir. Ayarlar > Genel'den anahtarı girin ya da yerel ayrıştırıcıyla devam edin. |
+| "API anahtarı yok" uyarısı | Anahtar her bilgisayarda ayrı kaydedilir. Ayarlar > Genel'den anahtarı girin ya da yerel ayrıştırıcıyla devam edin. |
 | "Claude ile yorumlanamadı" | Mesaj nedeni söyler (bağlantı, geçersiz anahtar, biten kredi); uygulama yerel ayrıştırıcıyı önerir. |
 | Mac, "Anahtar Zinciri" için parola istiyor | Yeni sürüm kurulunca bir kez sorulur (kayıtlı API anahtarını okumak için). Mac parolanızı yazıp **Her Zaman İzin Ver**'e basın; aynı sürümde bir daha sorulmaz. |
 | Excel kaydedilemedi | Aynı adlı dosya Excel'de açık olabilir; kapatıp tekrar deneyin. |
@@ -270,12 +283,20 @@ Sonuç yine onay penceresinde gösterilir.
 
 ---
 
-## 8. Verileriniz nerede? Yedekleme ve başka Mac'e taşıma
+## 8. Verileriniz nerede? Yedekleme ve başka bilgisayara taşıma
 
-Tüm veriler bu klasördedir (Finder → Git → Klasöre Git… → yapıştırın):
+Tüm veriler bu klasördedir.
+
+Mac (Finder → Git → Klasöre Git… → yapıştırın):
 
 ```
 ~/Library/Application Support/NobetPlanlayici
+```
+
+Windows (Dosya Gezgini'nin adres çubuğuna yapıştırın):
+
+```
+%LOCALAPPDATA%\NobetPlanlayici
 ```
 
 | İçerik | Dosya |
@@ -285,7 +306,7 @@ Tüm veriler bu klasördedir (Finder → Git → Klasöre Git… → yapıştır
 | Her ayın mazeret metni | `kurallar/` |
 
 - **Yedek:** Bu klasörü kopyalayın.
-- **Başka Mac'e taşıma:** Uygulamayı yeni Mac'e kurun, bir kez açıp kapatın, sonra bu klasörü
-  yeni Mac'teki aynı yere kopyalayın. API anahtarı taşınmaz; Ayarlar'dan yeniden girin.
+- **Başka bilgisayara taşıma:** Uygulamayı yeni bilgisayara kurun, bir kez açıp kapatın, sonra
+  bu klasörün içindekileri oradaki klasöre kopyalayın (Mac ile Windows arasında da olur). API anahtarı taşınmaz; Ayarlar'dan yeniden girin.
 - Bu klasör kişisel veri içerir (isimler, mazeret günleri). Herkese açık yerlere
   (GitHub, paylaşılan klasörler) koymayın.

@@ -30,6 +30,18 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   Apple Developer Program üyeliği (yıllık ücretli) ile imzalama + notarization gerekir.
 - Her Mac'in verisi kendisine aittir (kişiler, arşiv, API anahtarı paylaşılmaz).
 
+## Windows paketi (v1.3.0, 30.12.2026)
+
+- Mac'te üretilemez. `.github/workflows/windows.yml`, `main`/`windows` dalına kod gönderilince
+  (ya da elle) GitHub'ın Windows makinesinde testleri çalıştırır, `windows/paketle.ps1` ile
+  PyInstaller + Inno Setup kurulumunu (`NobetPlanlayici-Kurulum.exe`) üretir, sessizce kurar,
+  kurulu uygulamada `--oz-test` çalıştırır, kaldırır. Exe ve ekran görüntüleri çalışmanın
+  "artifact"ları olarak iner: `gh run download <id>`.
+- Kurulum kullanıcıya özeldir (`%LOCALAPPDATA%\Programs\NobetPlanlayici`), yönetici istemez.
+  Veri `%LOCALAPPDATA%\NobetPlanlayici`; kaldırınca silinmez. Yayımcı imzası yok (SmartScreen).
+- Sisteme bağlı kod: `arayuz/sistem.py` (Masaüstü yolu, klasörde gösterme) ve
+  `depo.veri_klasoru`. Yeni kodda doğrudan `open`, `~/Desktop` vb. kullanılmamalı.
+
 ## Ekranlar
 
 **Ana pencere**

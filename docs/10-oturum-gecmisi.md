@@ -107,3 +107,10 @@ adalet; Intel paketi; Developer ID imzası; uygulama içinde çizelge görüntü
 - Model kararı: Opus 5.5'te kalındı (iş için yeterli; 5.6 aynı fiyatta, kazanç beklenmiyor).
 - Paketler güncellendi (anthropic 2.25.0); `protobuf` OR-Tools nedeniyle 6.x'te kalır.
 - Testler: `tests/test_birikim.py` (12 test; toplam 36, hepsi geçiyor).
+
+## 30.12.2026 — v1.3.0: Windows desteği
+
+- Sisteme bağlı yerler `arayuz/sistem.py`'de toplandı; Windows kurulum exe'si GitHub Actions'ta
+  üretiliyor (`docs/12` "Windows paketi"). 36 test Windows'ta da geçti; kurulan uygulamanın
+  öz-testi çözücü, Excel, Kimlik Bilgisi Yöneticisi ve pencereleri doğruladı.
+- Henüz denenmedi: gerçek bir kullanıcı bilgisayarında kurulum ve Windows'ta gerçek Claude çağrısı.

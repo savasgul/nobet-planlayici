@@ -1,7 +1,7 @@
 # Nöbet Planlayıcı
 
 Hastane bölümleri için **aylık doktor nöbet çizelgesini otomatik hazırlayan** macOS
-masaüstü uygulaması. Çizelge, kesin kurallara (izin/mazeret, dinlenme aralığı, alan
+ve Windows masaüstü uygulaması. Çizelge, kesin kurallara (izin/mazeret, dinlenme aralığı, alan
 yetkinliği, istenen günler) uyarak ve nöbet yükünü kişiler arasında olabildiğince eşit
 dağıtarak Excel'e yazılır.
 
@@ -30,13 +30,17 @@ dağıtarak Excel'e yazılır.
 
 ## Kurulum (kullanıcılar için)
 
-[Releases](../../releases) sayfasından `NobetPlanlayici.dmg` dosyasını indirin, açın ve
+**Mac:** [Releases](../../releases) sayfasından `NobetPlanlayici.dmg` dosyasını indirin, açın ve
 uygulamayı Applications klasörüne sürükleyin. İlk açılışta macOS engellerse **Sistem Ayarları →
 Gizlilik ve Güvenlik → Yine de Aç** (macOS 14 ve öncesinde simgeye sağ tık → Aç)
 (uygulama Apple Developer ID ile imzalı değildir).
 
 Hazır paket **Apple Silicon** (M1 ve sonrası) Mac'ler içindir. Intel Mac için aşağıdaki
 "Paketleme" adımını bir Intel Mac'te çalıştırın.
+
+**Windows** (10/11, 64 bit): [Releases](../../releases) sayfasından
+`NobetPlanlayici-Kurulum.exe` dosyasını indirip çalıştırın. SmartScreen uyarırsa **Ek bilgi →
+Yine de çalıştır** (yayımcı imzası yoktur). Yönetici parolası gerekmez.
 
 Mazeretleri Claude ile yorumlatmak için bir [Anthropic API anahtarı](https://console.anthropic.com/)
 gerekir (Ayarlar > Genel). Bir yorumlama yaklaşık 0,03 dolar tutar. Anahtar olmadan da
@@ -51,7 +55,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 .venv/bin/python uygulama.py                     # uygulamayı başlat
 .venv/bin/python -m unittest discover tests -v   # testler
-./paketle.sh                                     # dist/ altında .app ve .dmg üretir
+./paketle.sh                                     # dist/ altında .app ve .dmg üretir (Mac)
+powershell -File windows\paketle.ps1             # kurulum .exe'si üretir (Windows + Inno Setup 6)
 ```
 
 > Proje klasörü iCloud ile eşitlenen bir yerdeyse (Masaüstü/Belgeler) sanal ortamı
@@ -74,6 +79,8 @@ Komut satırı sürümü de korunur:
 | `arayuz/` | PySide6 pencereleri (ana pencere, ayarlar, kural önizleme) |
 | `nobet/` | Çekirdek: çözücü (`cozucu`), doğrulama, Excel, mazeret yorumlama (`kurallar`: Claude + yerel), kalıcı kurallar (`kurallar_kalici`), veri saklama |
 | `nobet_planlayici.py` | Komut satırı arayüzü |
+| `windows/` | Windows paketleme betiği ve kurulum tanımı (Inno Setup) |
+| `.github/workflows/windows.yml` | GitHub'da Windows testi ve kurulum .exe'si üretimi |
 | `tests/` | Birim testleri |
 | `docs/` | Kurallar, adalet hedefleri, veri modeli, karar geçmişi |
 | `ornek_veri/` | Hayali isimlerle örnek personel verisi |
@@ -85,5 +92,6 @@ Kuralların ve tasarım kararlarının ayrıntısı `docs/` altındadır
 ## Gizlilik
 
 Gerçek personel verisi (isimler, mazeret günleri) yalnızca kullanıcının bilgisayarında,
-`~/Library/Application Support/NobetPlanlayici` klasöründe tutulur ve bu depoya girmez.
+`~/Library/Application Support/NobetPlanlayici` (Windows: `%LOCALAPPDATA%\NobetPlanlayici`)
+klasöründe tutulur ve bu depoya girmez.
 Örnek verilerdeki isimler hayalidir.

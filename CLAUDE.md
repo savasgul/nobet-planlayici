@@ -17,6 +17,8 @@ sonra ihtiyaca göre `docs/` altındaki dosyaları okumalı.
   (`takvim.DINI_BAYRAM_BASLANGIC`, `docs/05`); 2030 sonrası için tablo genişletilmeli.
 - **Birikimli adalet (K10)** ve üç düzeltme kodda (**v1.2.0**, 30.12.2026): `nobet/birikim.py`,
   `docs/04` Hedef 7. Sürüm numarası tek yerde: `nobet.SURUM` (paket ve pencere başlığı okur).
+- **Windows desteği** (v1.3.0, 30.12.2026): kurulum exe'si GitHub Actions'ta üretilir
+  (`docs/12` "Windows paketi"). Sisteme bağlı kod yalnız `arayuz/sistem.py` ve `depo.veri_klasoru`.
 - GitHub'da son sürüm **v1.2.0** (birikimli adalet, dmg ekli).
 - `nobet_planlayici.py` CLI olarak çalışmaya devam eder (aynı çekirdeği kullanır).
 - Claude yorumlama gerçek API ile denendi: bir yorumlama ≈ $0,03 (Opus 5.5, high). Ayrıntı `docs/10`.
@@ -48,6 +50,7 @@ Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PyS
 | `nobet_planlayici.py` | Komut satırı (CLI), çekirdeği kullanır |
 | `tests/` | `unittest` testleri |
 | `paketle.sh` | PyInstaller + hdiutil ile `.app` / `.dmg` |
+| `windows/`, `.github/workflows/windows.yml` | Windows kurulum exe'si (Inno Setup) ve GitHub derlemesi |
 | `ornek_veri/` | Dummy personel ve sabit nöbet CSV'leri |
 | `docs/01-genel-bakis.md` | Amaç, mimari, veri akışı |
 | `docs/02-girdi-formatlari.md` | CSV formatları ve ayrıştırma ayrıntıları |
