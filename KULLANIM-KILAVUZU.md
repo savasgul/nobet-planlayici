@@ -11,7 +11,9 @@ Bu kılavuz uygulamayı kullanacak kişiler içindir; programlama bilgisi gerekm
 1. `NobetPlanlayici.dmg` dosyasını çift tıklayıp açın.
 2. Açılan pencerede **Nobet Planlayici** simgesini yanındaki **Applications** (Uygulamalar)
    klasörüne sürükleyin.
-3. **İlk açılış:** Uygulamalar klasöründe simgeye **sağ tıklayın → Aç → Aç**.
+3. **İlk açılış:** Uygulamayı açmayı deneyin; macOS engellerse **Sistem Ayarları → Gizlilik ve
+   Güvenlik** bölümünün altındaki **Yine de Aç**'a basın ve Mac parolanızı girin.
+   (macOS 14 ve öncesinde: simgeye sağ tıklayın → Aç → Aç.)
    (Uygulama Apple'ın ücretli geliştirici imzasını taşımadığı için macOS bir kez uyarır.
    Bu işlem yalnızca ilk seferde gerekir; sonra normal çift tıklamayla açılır.)
 4. Masaüstüne kayıt izni sorulursa **İzin Ver** deyin; Excel dosyaları Masaüstü'ne kaydedilir.
@@ -76,6 +78,7 @@ kendiliğinden uygulanır. Kod ya da yeniden kurulum gerekmez.
 | İzne çıkış | İzin pazartesi başlıyorsa cuma, cumartesi, pazar nöbet yazılmaz (perşembe nöbetinin ertesi izne çıkılır); izin çarşamba başlıyorsa salı yazılmaz | Kesin |
 | Alan belirli günlerde kapalı | Kadın Doğum ameliyathanesi pazarları nöbetsiz; Excel'de “—” | Her zaman kesin |
 | Nöbet sayısı müsait gün sayısıyla orantılı | Çok izinli kişiye daha az nöbet düşer | Aç / kapa |
+| Birikimli adalet | Geçen aylarda az hafta sonu tutan bu ay biraz fazla, çok tutan biraz az tutar | Aç / kapa |
 
 Notlar:
 - İzne çıkış kuralı izin günlerini o ayın Mazeretler alanından alır. İzinden dönüş günü
@@ -84,6 +87,19 @@ Notlar:
 - Bir kişiyi silerseniz onu içeren kurallar da silinir (uygulama önce sorar).
 - Ana ekranın sağ üstünde **"Etkin kurallar: N"** yazar.
 - Listede olmayan yeni bir kural *türü* gerekirse proje klasöründe Claude Code ile eklenir.
+
+**Birikimli adalet** (eklemediğiniz sürece kapalıdır):
+- **Geriye bakış:** son 6 ay (önerilen), son 12 ay ya da bu takvim yılı. Geçmiş, arşivdeki
+  aylardan okunur; arşivde olmayan eski ayları önce "Eski Excel içe aktar…" ile ekleyin.
+- **Dengelenecekler:** toplam, hafta sonu, bayram/tatil.
+- **Bir ayda en çok fark:** 1 ise kimse yalnız geçmiş yüzünden bir ayda yaklaşık 1 nöbetten
+  fazla ya da az almaz; büyük farklar birkaç aya yayılır.
+- **Hesaba katılmasın:** doğum izni, uzun rapor gibi nedenlerle bir ayı sayılmayacak kişiyi
+  ve ayı ekleyin. Uygulamada oluşturulan aylarda mazeret günleri zaten kendiliğinden düşülür;
+  içe aktarılan eski aylarda bu bilgi yoktur.
+- Kişinin adı arşivde ve Ayarlar'da aynı yazılmış olmalıdır; geçmişi bulunamayanlar günlükte
+  yazılır.
+- Excel'e **"Birikimli denge"** sayfası eklenir: önceki fark, bu ay, beklenen, kalan fark.
 
 **Kaydet** ile çıkın.
 
@@ -222,8 +238,9 @@ yanında alan adları, altında tarih + nöbetçi adları. Kırmızı boyalı ta
 | "Çözüm bulunamadı (INFEASIBLE)" | Kurallar birlikte sağlanamıyor: mazeretleri, istenen günleri ya da alan kısıtlarını gevşetin; kişi ekleyin veya en az gün farkını 2 yapın. Ayarlar > Kurallar'daki bir kesin kuralı "Mümkünse" yapmak ya da geçici kapatmak da işe yarar. |
 | "Bu ay uygulanmadı: … nöbete dahil değil" | Kuralda adı geçen kişi bu ay seçili değil; bilgi amaçlıdır. |
 | "Çözüm bulunamadı (UNKNOWN)" | Süre yetmedi: Ayarlar > Genel'den süreyi artırın (ör. 120 sn). |
-| "API anahtarı yok" uyarısı | Ayarlar > Genel'den anahtarı kaydedin ya da yerel ayrıştırıcıyla devam edin. |
-| "Claude ile yorumlanamadı" | İnternet bağlantısını kontrol edin; uygulama yerel ayrıştırıcıyı önerir. |
+| "API anahtarı yok" uyarısı | Anahtar her Mac'te ayrı kaydedilir. Ayarlar > Genel'den anahtarı girin ya da yerel ayrıştırıcıyla devam edin. |
+| "Claude ile yorumlanamadı" | Mesaj nedeni söyler (bağlantı, geçersiz anahtar, biten kredi); uygulama yerel ayrıştırıcıyı önerir. |
+| Mac, "Anahtar Zinciri" için parola istiyor | Yeni sürüm kurulunca bir kez sorulur (kayıtlı API anahtarını okumak için). Mac parolanızı yazıp **Her Zaman İzin Ver**'e basın; aynı sürümde bir daha sorulmaz. |
 | Excel kaydedilemedi | Aynı adlı dosya Excel'de açık olabilir; kapatıp tekrar deneyin. |
 | Bir kişinin adı onay tablosunda yok | Adı Ayarlar'daki yazılışıyla, ya da adı + soyadıyla yazın. |
 

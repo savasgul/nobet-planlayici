@@ -72,3 +72,28 @@ Ayarlar > Kurallar'da "Mümkünse" işaretli her kuralın her ihlali (`AGIRLIK_K
 aynı gün birlikte nöbet, birlikte olunması gereken günde birlikte olmama, sınırı aşan
 her nöbet, üst üste hafta sonu, izin öncesi nöbet. İstenmeyen gün cezasıyla aynı
 ağırlıktadır. Karşılanamayanlar günlükte ve Excel Özet'in altında listelenir.
+
+## Hedef 7 — Birikimli adalet (Ayarlar > Kurallar > K10, 30.12.2026)
+
+Kod: `nobet/birikim.py` (sayım ve hedef hesabı), `kurallar_kalici._birikimli_derle`, `cozucu.coz`.
+
+1. **Fark:** Seçilen dönemdeki (son 6 ay / son 12 ay / bu takvim yılı) her arşiv ayı için
+   kişinin farkı = tuttuğu − beklenen. Beklenen = ayın nöbetleri × kişinin müsait günü /
+   herkesin müsait günü; toplam, hafta sonu ve bayram için ayrı ayrı. Gün türü önceliği yıllık
+   dökümle aynıdır (bayram > hafta sonu > hafta içi).
+2. **Borç sayılmayanlar:** mazeret günleri (arşivdeki `mazeret_sayilari`), kişinin bulunmadığı
+   aylar, kuralın "Hesaba katılmasın" listesindeki kişi-ay çiftleri. Kişiye özel sınırı (K3)
+   olan kişi dengelemeye hiç girmez; yoksa her ay yeniden "borçlu" çıkardı.
+3. **Bu ayın hedefi:** eşit pay (K9 açıksa müsait günle orantılı pay) − fark. Fark ayda en çok
+   ±`telafi` (varsayılan 1) nöbet kapatılır. Hedeflerin toplamı ayın vardiya sayısına eşitlenir;
+   K3/K4 sınırları hedefe yansır.
+4. **Ceza** (onda bir nöbet biriminde): toplam için `10 × en büyük sapma + toplam sapma`, hafta
+   sonu ve bayram için `2 × en büyük sapma + 2 × toplam sapma`. Seçilen ölçütlerde Hedef 1/5 ve
+   Hedef 2'nin yerine geçer.
+
+Tek bir nöbetin yer değiştirmesi en çok 180 puan kazandırır; istenmeyen gün cezası (200)
+bunun üstünde tutuldu, yani istenmeyen günler geçmiş dengesinden önce gelir. Sert kurallar
+değişmez. Ağırlıklar değiştirilirse bu ilişki korunmalı.
+
+Gerçek ölçekte deneme (üç ay art arda, mazeretsiz, kural kapalı → açık): üçüncü ay sonunda
+farkların standart sapması toplamda 1,05 → 0,36, hafta sonunda 1,14 → 0,45, bayramda 0,78 → 0,36.

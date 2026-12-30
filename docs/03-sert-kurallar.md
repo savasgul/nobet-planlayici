@@ -108,6 +108,7 @@ atlanır ve günlüğe yazılır. Kişi silinince ona başvuran kurallar, alan s
 | K7 | `izne_cikis` | İzin bloğundan hemen önceki tatil/hafta sonu günleri ve ondan önceki son iş günü nöbetsiz | Kesin |
 | K8 | `alan_kapali` | Seçilen alan seçilen günlerde nöbetsiz; Excel'de "—" | Her zaman kesin |
 | K9 | `orantili` | Hedef nöbet sayısı müsait gün sayısıyla orantılı (bkz. `04`) | Aç/kapa |
+| K10 | `birikimli` | Geçmiş ayların toplam / hafta sonu / bayram farkı bu ay dengelenir (30.12.2026, bkz. `04` Hedef 7) | Aç/kapa, eklenmedikçe kapalı |
 
 **K7 ayrıntısı (kullanıcının anlattığı bölüm alışkanlığı):** İzne pazartesi çıkacak kişi
 genellikle perşembe nöbet tutar, cuma nöbet ertesidir; cumartesi ve pazar nöbet yazılmaz.

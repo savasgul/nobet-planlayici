@@ -9,6 +9,7 @@ API anahtarı dosyaya yazılmaz; macOS Anahtar Zinciri'nde (keyring) tutulur.
 """
 import json
 import os
+import re
 import uuid
 from datetime import date, datetime, timedelta
 
@@ -111,6 +112,9 @@ class Depo:
         """Kişiyi ve ona başvuran kalıcı kuralları siler."""
         self.ayarlar["kisiler"] = [k for k in self.kisiler if k["id"] != kisi_id]
         self.ayarlar["kurallar"] = [r for r in self.kurallar if kisi_id not in kural_kisileri(r)]
+        for r in self.kurallar:
+            if r.get("haric"):  # birikimli adalette kişiye özel ay istisnaları
+                r["haric"] = [h for h in r["haric"] if h[0] != kisi_id]
 
     def alan_ekle(self, ad):
         ad = ad.strip()
@@ -155,6 +159,12 @@ class Depo:
             return None
         with open(yol, encoding="utf-8") as f:
             return json.load(f)
+
+    def arsiv_aylari(self):
+        """Arşivdeki ayların "YYYY-AA" etiketleri, yeniden eskiye."""
+        adlar = (os.path.splitext(d) for d in os.listdir(os.path.join(self.klasor, "arsiv")))
+        return sorted((kok for kok, uz in adlar if uz == ".json" and re.fullmatch(r"\d{4}-\d{2}", kok)),
+                      reverse=True)
 
     def yil_arsivi(self, yil):
         return {ay: k for ay in range(1, 13) if (k := self.arsiv_oku(yil, ay))}

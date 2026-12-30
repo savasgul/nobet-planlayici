@@ -1,7 +1,7 @@
 # 11 — Ek Kural Önerileri (Kodda Olmayanlar)
 
 Mevcut programda bulunmayan, doktor nöbet listelerinde sık karşılaşılan kurallar.
-✅ işaretliler uygulandı (15.12.2026; K1–K9 için bkz. `03` "Kalıcı kurallar").
+✅ işaretliler uygulandı (K1–K10 için bkz. `03` "Kalıcı kurallar").
 Diğerleri için bölümde geçerli olup olmadığı sorulmalı. **[S]** = sert kural olmaya aday, **[Y]** = yumuşak hedef olmaya aday.
 
 > Mevzuatla ilgili maddeler (gebelik, emzirme, nöbet ertesi izin, aylık sınır, ücret)
@@ -58,7 +58,7 @@ Diğerleri için bölümde geçerli olup olmadığı sorulmalı. **[S]** = sert 
 
 ## E. Aylar arası süreklilik
 
-22. **[Y] Birikimli adalet:** Önceki ayların toplam/hafta sonu/bayram açığı bu aya
+22. ✅ **[Y] Birikimli adalet:** (K10, 30.12.2026) Önceki ayların toplam/hafta sonu/bayram açığı bu aya
     aktarılsın (yıllık denge).
 23. ✅ **Otomatik ay geçişi:** (arşivden) Önceki ayın son nöbetleri bir sonraki ay için kendiliğinden
     `onceki_nobet` olsun.

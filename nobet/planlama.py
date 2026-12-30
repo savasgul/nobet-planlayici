@@ -2,6 +2,7 @@
 import os
 from dataclasses import dataclass, field
 
+from . import birikim
 from . import kurallar_kalici as kk
 from .cikti import bos_yol, excel_yaz
 from .cozucu import coz, istenmeyen_ihlalleri, on_kontrol
@@ -54,7 +55,30 @@ def kurallari_derle(depo, yil, ay, kisiler, kirmizi, kural_sonucu=None):
         {a["id"]: a["ad"] for a in depo.alanlar},
         yil, ay, hafta_sonlari(yil, ay) | set(kirmizi),
         kural_sonucu.ciftler if kural_sonucu else (),
+        arsiv_oku=depo.arsiv_oku, kirmizi=kirmizi,
     )
+
+
+def denge_raporu(kural, kayit, kisiler):
+    """Birikimli adalet tablosu: kişi başına ölçütlerin aya giriş farkı, bu ay ve kalan fark.
+
+    Dönüş: (ölçüt adları, [(ad, [(giriş | None, tutulan, beklenen, kalan) | None, ...])])
+    """
+    haric = set(kural["haric_adlar"]) | {a for a, e in kural["haric_aylar"]
+                                         if e == f"{kayit['yil']}-{kayit['ay']:02d}"}
+    bu_ay = birikim.ay_farklari(kayit, haric)
+    satirlar = []
+    for i, p in enumerate(kisiler):
+        hucreler = []
+        for o in kural["olcutler"]:
+            if p["ad"] not in bu_ay:
+                hucreler.append(None)
+                continue
+            giris = kural["fark"][i][o] if i in kural["fark"] else None
+            tutulan, beklenen = bu_ay[p["ad"]][o]
+            hucreler.append((giris, tutulan, beklenen, (giris or 0) + tutulan - beklenen))
+        satirlar.append((p["ad"], hucreler))
+    return [birikim.OLCUT_ADLARI[o] for o in kural["olcutler"]], satirlar
 
 
 def plan_olustur(depo, yil, ay, kisiler, alanlar, kirmizi, cikti_klasoru,
@@ -98,12 +122,7 @@ def plan_olustur(depo, yil, ay, kisiler, alanlar, kirmizi, cikti_klasoru,
     ihlaller = istenmeyen_ihlalleri(cizelge, kisiler)
     karsilanamayan = [metin for kesin, metin in kk.ihlaller(cizelge, kisiler, kurallar, yil, ay)
                       if not kesin]
-    yol = bos_yol(cikti_klasoru, dosya_adi or f"nobet_{yil}_{ay:02d}.xlsx")
-    excel_yaz(cizelge, kisiler, alanlar, yil, ay, hafta_sonu, kirmizi, yol, ihlaller,
-              kural_raporu={"uygulanan": [d["metin"] for d in kurallar],
-                            "karsilanamayan": karsilanamayan, "notlar": notlar})
-
-    depo.arsiv_kaydet({
+    kayit = {
         "yil": yil,
         "ay": ay,
         "alanlar": list(alanlar),
@@ -112,9 +131,18 @@ def plan_olustur(depo, yil, ay, kisiler, alanlar, kirmizi, cikti_klasoru,
             {"gun": g, "alan": alanlar[a], "kisi": kisiler[k]["ad"]}
             for (g, a), k in sorted(cizelge.items())
         ],
+        # Yalnız gün sayısı (neden yok): sonraki aylarda izinli gün borç sayılmasın diye
+        "mazeret_sayilari": {p["ad"]: birikim.tur_sayilari(p["izin"], yil, ay, kirmizi)
+                             for p in kisiler},
         "kaynak": "uygulama",
-        "excel": os.path.basename(yol),
-    })
+    }
+    bk = kk.birikimli(kurallar)
+    yol = bos_yol(cikti_klasoru, dosya_adi or f"nobet_{yil}_{ay:02d}.xlsx")
+    excel_yaz(cizelge, kisiler, alanlar, yil, ay, hafta_sonu, kirmizi, yol, ihlaller,
+              kural_raporu={"uygulanan": [d["metin"] for d in kurallar],
+                            "karsilanamayan": karsilanamayan, "notlar": notlar},
+              denge=denge_raporu(bk, kayit, kisiler) if bk else None)
+    depo.arsiv_kaydet({**kayit, "excel": os.path.basename(yol)})
 
     toplamlar = [sum(1 for kk in cizelge.values() if kk == k) for k in range(len(kisiler))]
     mesajlar = notlar + [

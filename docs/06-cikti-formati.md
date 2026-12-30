@@ -42,6 +42,12 @@ Tablonun altında (kalıcı kurallar varsa, 15.12.2026):
 Çizelge sayfasında kapalı alan-gün hücreleri (Ayarlar > Kurallar > Alan kapalı) **"—"**
 yazar; arşive ve yıllık sayıma girmez, içe aktarmada da atlanır.
 
+## Sayfa 3 — Birikimli denge (yalnız K10 açıksa, 30.12.2026)
+
+Seçilen her ölçüt (toplam, hafta sonu, bayram/tatil) için kişi başı dört sütun: önceki fark,
+bu ay tutulan, beklenen, kalan fark. Artı = payından fazla, eksi = az tutmuş; "—" = geçmişi
+yok ya da dengelemeye girmiyor.
+
 ## Konsol çıktısı
 
 ```

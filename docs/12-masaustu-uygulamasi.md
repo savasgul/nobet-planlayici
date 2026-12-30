@@ -24,7 +24,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   (Apple Silicon: M1/M2/M3/M4…). Intel Mac için paket bir Intel Mac'te `./paketle.sh` ile
   ayrıca üretilmeli.
 - **İmza:** Apple Developer ID imzası/notarization yok (yalnızca ad-hoc imza). İlk açılışta
-  macOS uyarır: Finder'da uygulamaya **sağ tık > Aç > Aç** (bir kez). Uyarısız dağıtım için
+  macOS engeller: **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç** (bir kez; macOS 14 ve
+  öncesinde sağ tık > Aç). Ad-hoc imza her pakette değiştiğinden Anahtar Zinciri izni de her yeni
+  sürümde bir kez yeniden sorulur. Uyarısız dağıtım için
   Apple Developer Program üyeliği (yıllık ücretli) ile imzalama + notarization gerekir.
 - Her Mac'in verisi kendisine aittir (kişiler, arşiv, API anahtarı paylaşılmaz).
 
@@ -50,7 +52,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   CSV biçimi; izin sütunu alınmaz).
 - Alanlar: varsayılan 4 alan; ekle / sil / yeniden adlandır / sırala. Sıra = Excel sütun
   sırası. Yeni alan herkese açılır; silinen alan kişilerden düşer, alanı kalmayan uyarılır.
-- Kurallar (15.12.2026): kalıcı kurallar listesi (K1–K9, bkz. `03`); ekle / düzenle
+- Kurallar (15.12.2026): kalıcı kurallar listesi (K1–K10, bkz. `03`); ekle / düzenle
   (`arayuz/kural_duzenle.py`, türe göre alanlar görünür) / sil / kutucukla geçici kapat.
   Ana pencerenin sağ üstünde "Etkin kurallar: N".
 - Genel: en az aralık, çözücü süresi, Claude modeli (varsayılan `claude-opus-5-5`),
@@ -82,7 +84,8 @@ Gerçek değer her yorumlamada önizleme penceresinde ve günlükte gösterilir.
 
 - `ayarlar.json` — alanlar (id + ad), kişiler (id, ad, alan id'leri, onceki_nobet, secili),
   min_aralik, sure, model, effort, ozel_gunler {"YYYY-AA": [gün]}
-- `arsiv/YYYY-AA.json` — `{yil, ay, alanlar[ad], kirmizi[gün], atamalar[{gun, alan, kisi}], kaynak}`
+- `arsiv/YYYY-AA.json` — `{yil, ay, alanlar[ad], kirmizi[gün], atamalar[{gun, alan, kisi}], kaynak,
+  mazeret_sayilari{ad: {hafta_ici, hafta_sonu, bayram}}}` (son alan v1.2.0'dan beri; yalnız sayı)
   Kişi ve alan **adıyla** saklanır: kişi silinse/alan yeniden adlandırılsa da geçmiş bozulmaz.
 - `kurallar/YYYY-AA.txt` — o ayın kurallar metni (hassas olabilir; yalnız yerelde).
 

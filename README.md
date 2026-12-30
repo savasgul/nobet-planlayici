@@ -17,7 +17,8 @@ dağıtarak Excel'e yazılır.
   Kişi adları gönderilmeden önce `K01, K02…` kodlarına çevrilir.
 - **Kalıcı kurallar** (Ayarlar > Kurallar): iki kişi aynı gün nöbet tutmasın, belirli
   günlerde birlikte, kişiye özel / genel aylık sınır, üst üste hafta sonu, haftalık sınır,
-  izne çıkış, alan kapalı günler, orantılı adalet. Her biri "Kesin" ya da "Mümkünse".
+  izne çıkış, alan kapalı günler, orantılı adalet, geçmiş ayları dengeleyen birikimli
+  adalet. Her biri "Kesin" ya da "Mümkünse".
 - Çizelgeyi **Google OR-Tools** (CP-SAT) yerelde hesaplar: kesin kurallar asla çiğnenmez,
   ardından bağımsız bir doğrulamadan geçer.
 - Excel çıktısı Masaüstü'ne: günlük çizelge (hafta sonu yeşil, bayram kırmızı) + Özet
@@ -30,7 +31,8 @@ dağıtarak Excel'e yazılır.
 ## Kurulum (kullanıcılar için)
 
 [Releases](../../releases) sayfasından `NobetPlanlayici.dmg` dosyasını indirin, açın ve
-uygulamayı Applications klasörüne sürükleyin. İlk açılışta simgeye **sağ tık → Aç**
+uygulamayı Applications klasörüne sürükleyin. İlk açılışta macOS engellerse **Sistem Ayarları →
+Gizlilik ve Güvenlik → Yine de Aç** (macOS 14 ve öncesinde simgeye sağ tık → Aç)
 (uygulama Apple Developer ID ile imzalı değildir).
 
 Hazır paket **Apple Silicon** (M1 ve sonrası) Mac'ler içindir. Intel Mac için aşağıdaki

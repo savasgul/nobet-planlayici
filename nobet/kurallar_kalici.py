@@ -9,6 +9,10 @@ Türe özgü alanlar:
     alan           : alan_id              (alan_kapali)
     hafta_gunleri  : [0..6] (0=Pazartesi) (birlikte, alan_kapali)
     tarihler       : ["YYYY-AA-GG", ...]  (birlikte, alan_kapali)
+    pencere        : "6" | "12" | "yil"   (birikimli: ne kadar geriye bakılır)
+    olcutler       : ["toplam", ...]      (birikimli: birikim.OLCUTLER içinden)
+    telafi         : int                  (birikimli: bir ayda en çok fazla/eksik nöbet)
+    haric          : [[kişi_id, "YYYY-AA"], ...]  (birikimli: o ay hesaba katılmaz)
 
 Çözücüye giden "derlenmiş" kural, o ayın kişi/alan indeksleriyle çalışır (derle()).
 Kesin kurallar çözücüde asla çiğnenmez; "mümkünse" kurallar ihlal başına ceza puanıdır.
@@ -19,6 +23,7 @@ import re
 import uuid
 from datetime import date, timedelta
 
+from . import birikim
 from .takvim import GUN_ADLARI, gun_sayisi
 
 TANIMLAR = {
@@ -76,6 +81,15 @@ TANIMLAR = {
         "yardim": "Açıkken, ay içinde çok mazereti/izni olan kişiye daha az nöbet düşer. "
                   "Kapalıyken herkesin nöbet sayısı birbirine eşitlenmeye çalışılır.",
     },
+    "birikimli": {
+        "ad": "Birikimli adalet: geçmiş ayların farkı dengelensin",
+        "kesin": False,
+        "kesinlik_sabit": True,
+        "yardim": "Önceki aylarda payından az nöbet (ya da hafta sonu / bayram) tutan bu ay biraz "
+                  "fazla, çok tutan biraz az alır. Geçmiş, arşivdeki aylardan okunur. Mazeretli "
+                  "günler ve kişinin bulunmadığı aylar borç sayılmaz; kişiye özel nöbet sınırı "
+                  "olanlar dengelemeye girmez. Nöbet istenmeyen günler geçmiş dengesinden önce gelir.",
+    },
 }
 SIRA = list(TANIMLAR)
 CIFT_TURLERI = ("ayni_gun_olmasin", "birlikte")
@@ -98,6 +112,8 @@ def yeni_kural(tur):
         k["en_cok"] = 2
     if tur == "alan_kapali":
         k["alan"] = None
+    if tur == "birikimli":
+        k.update(pencere="6", olcutler=list(birikim.OLCUTLER), telafi=1, haric=[])
     return k
 
 
@@ -216,6 +232,11 @@ def aciklama(kural, kisi_ad, alan_ad, kesinlik=True):
         metin = f"{alan}: {gun_metni(kural)} kapalı (nöbet yazılmaz)"
     elif t == "orantili":
         metin = "Nöbet sayısı müsait gün sayısıyla orantılı"
+    elif t == "birikimli":
+        pencere = birikim.PENCERELER.get(str(kural.get("pencere")), birikim.PENCERELER["6"])[0]
+        olcutler = [birikim.OLCUT_ADLARI[o] for o in birikim.OLCUTLER if o in (kural.get("olcutler") or ())]
+        metin = (f"Birikimli adalet ({pencere.split(' (')[0].lower()}; {', '.join(olcutler)}; "
+                 f"ayda en çok ±{kural.get('telafi') or 1})")
     else:
         metin = f"Bilinmeyen kural türü: {t}"
     if kesinlik and kesinlik_secilir(t):
@@ -247,6 +268,8 @@ def tanim_hatalari(kural, kisi_idleri, alan_idleri):
             hatalar.append("En az sayısı en çok sayısından büyük olamaz.")
     if t in ("genel_en_cok", "haftalik_en_cok") and not (kural.get("en_cok") or 0) >= 1:
         hatalar.append("Sayı en az 1 olmalı.")
+    if t == "birikimli" and not kural.get("olcutler"):
+        hatalar.append("Dengelenecek en az bir ölçüt seçin (toplam, hafta sonu, bayram).")
     if t == "alan_kapali" and kural.get("alan") not in alan_idleri:
         hatalar.append("Alanı seçin.")
     return hatalar
@@ -255,7 +278,8 @@ def tanim_hatalari(kural, kisi_idleri, alan_idleri):
 # --------------------------------------------------------------------------
 # Aylık derleme
 # --------------------------------------------------------------------------
-def derle(kurallar, kisiler, kisi_ad, alan_idleri, alan_ad, yil, ay, tatil, ciftler=()):
+def derle(kurallar, kisiler, kisi_ad, alan_idleri, alan_ad, yil, ay, tatil, ciftler=(),
+           arsiv_oku=None, kirmizi=()):
     """Kalıcı kuralları + Mazeretler alanındaki 'aynı gün olmasın' çiftlerini o ay için derler.
 
     kisiler     : çözücü kişi sözlükleri ("id", "ad", "izin" alanları kullanılır)
@@ -263,6 +287,8 @@ def derle(kurallar, kisiler, kisi_ad, alan_idleri, alan_ad, yil, ay, tatil, cift
     alan_idleri : alan kimlikleri, çözücüdeki sırayla
     tatil       : hafta sonu + kırmızı günler (izne çıkış kuralı için)
     ciftler     : [(ad, ad), ...] yalnız bu ay geçerli, kesin
+    arsiv_oku   : (yıl, ay) -> arşiv kaydı | None (birikimli adalet için)
+    kirmizi     : bu ayın kırmızı günleri (birikimli adalet için)
     Dönüş: (derlenmiş kurallar, uygulanamayanlar için notlar)
     """
     idx = {p.get("id"): i for i, p in enumerate(kisiler) if p.get("id")}
@@ -304,6 +330,14 @@ def derle(kurallar, kisiler, kisi_ad, alan_idleri, alan_ad, yil, ay, tatil, cift
             }
             if not d["yasak"]:
                 continue
+        if t == "birikimli":
+            if any(x["tur"] == t for x in derlenmis):
+                continue  # aynı kural iki kez eklenmişse ilki geçerli
+            ek, ek_notlar = _birikimli_derle(kural, kurallar, kisiler, kisi_ad, yil, ay, arsiv_oku, kirmizi)
+            notlar += ek_notlar
+            if ek is None:
+                continue
+            d.update(ek)
         derlenmis.append(d)
 
     goruldu = set()
@@ -320,6 +354,62 @@ def derle(kurallar, kisiler, kisi_ad, alan_idleri, alan_ad, yil, ay, tatil, cift
         derlenmis.append({"tur": "ayni_gun_olmasin", "kesin": True, "metin": metin,
                           "k": (ad_idx[a], ad_idx[b])})
     return derlenmis, notlar
+
+
+def _birikimli_derle(kural, kurallar, kisiler, kisi_ad, yil, ay, arsiv_oku, kirmizi):
+    """Arşivden geçmiş farkları hesaplar. Dönüş: (kurala eklenecek alanlar | None, notlar)"""
+    aylar = birikim.onceki_aylar(yil, ay, kural.get("pencere"))
+    kayitlar = [k for y, a in aylar if arsiv_oku and (k := arsiv_oku(y, a))]
+    if not kayitlar:
+        return None, ["Birikimli adalet bu ay uygulanmadı: seçilen dönemde arşivde hiç ay yok."]
+
+    # Kişiye özel sınırı olanın payı zaten farklıdır; dengelemeye girmez
+    sinirli = {kisi_ad.get(k["kisi"]) for k in kurallar
+               if k.get("tur") == "kisi_sinir" and k.get("acik", True) and k.get("kisi")}
+    haric_aylar = {(kisi_ad.get(kid), e) for kid, e in kural.get("haric") or ()}
+    farklar = birikim.birikmis_farklar(kayitlar, sinirli, haric_aylar)
+    olcutler = [o for o in birikim.OLCUTLER if o in (kural.get("olcutler") or ())]
+    telafi = int(kural.get("telafi") or 1)
+    fark = {i: farklar[p["ad"]] for i, p in enumerate(kisiler) if p["ad"] in farklar}
+
+    notlar = ["Birikimli adalet için bakılan aylar: "
+              + ", ".join(birikim.ay_etiketi(k["yil"], k["ay"]) for k in kayitlar)]
+    eski = [birikim.ay_etiketi(k["yil"], k["ay"]) for k in kayitlar if "mazeret_sayilari" not in k]
+    if eski:
+        notlar.append(f"Mazeret bilgisi olmayan aylar ({', '.join(eski)}): uzun izinli olan varsa "
+                      "o ayı kuralın 'Hesaba katılmasın' listesine ekleyin.")
+    yok = [p["ad"] for i, p in enumerate(kisiler) if i not in fark and p["ad"] not in sinirli]
+    if yok:
+        notlar.append("Geçmişi bulunmayan (dengelenmeyen) kişiler: " + ", ".join(yok))
+    return {
+        "olcutler": olcutler,
+        "fark": fark,
+        "telafi": {o: {i: birikim.telafi_miktari(f[o], telafi) for i, f in fark.items()}
+                   for o in olcutler},
+        "haric_adlar": sinirli,
+        "haric_aylar": haric_aylar,
+        "kirmizi": set(kirmizi),
+    }, notlar
+
+
+def birikimli(derlenmis):
+    """Derlenmiş birikimli adalet kuralı ya da None."""
+    return next((d for d in derlenmis or () if d["tur"] == "birikimli"), None)
+
+
+def aylik_sinirlar(derlenmis, kisi_sayisi, en_cok):
+    """Kişi başına (en az, en çok) aylık nöbet: kişiye özel ve genel sınırlardan."""
+    sinir = [[0, en_cok] for _ in range(kisi_sayisi)]
+    for d in derlenmis or ():
+        if d["tur"] == "genel_en_cok":
+            for s in sinir:
+                s[1] = min(s[1], d["en_cok"])
+        elif d["tur"] == "kisi_sinir":
+            s = sinir[d["k"]]
+            s[0] = max(s[0], d["en_az"])
+            if d["en_cok"] is not None:
+                s[1] = min(s[1], d["en_cok"])
+    return [(min(a, u), u) for a, u in sinir]
 
 
 def kapali_slotlar(derlenmis):

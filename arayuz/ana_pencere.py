@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget,
 )
 
+from nobet import SURUM
 from nobet.cikti import bos_yol, yillik_excel_yaz
 from nobet.depo import Depo, api_anahtari_oku
 from nobet.girdi import aylik_excel_oku
@@ -49,7 +50,7 @@ class AnaPencere(QMainWindow):
         self._cozucu = None
         self._baslangic = 0.0
 
-        self.setWindowTitle("Nöbet Planlayıcı")
+        self.setWindowTitle(f"Nöbet Planlayıcı {SURUM}")
         self.resize(1180, 760)
 
         bugun = date.today()
@@ -325,7 +326,7 @@ class AnaPencere(QMainWindow):
             if self.kural_sonucu.ciftler:
                 ek += f", {len(self.kural_sonucu.ciftler)} “aynı gün olmasın” çifti"
             if self.kural_sonucu.kullanim and self.kural_sonucu.kullanim.get("dolar") is not None:
-                ek = f", yaklaşık ${self.kural_sonucu.kullanim['dolar']:.3f}"
+                ek += f", yaklaşık ${self.kural_sonucu.kullanim['dolar']:.3f}"
             self.kural_durum.setText(f"✓ Onaylandı: {n} kişi için mazeret/istek ({self.kural_sonucu.kaynak}{ek}).")
             self.kural_durum.setStyleSheet("color: green;")
         else:

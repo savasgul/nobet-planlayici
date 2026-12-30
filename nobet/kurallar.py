@@ -250,6 +250,19 @@ class ClaudeHatasi(Exception):
     pass
 
 
+def _api_hata_metni(kod, ileti):
+    """Kullanıcının çözebileceği API hatalarını Türkçe açıklar; kalanında özgün ileti görünür."""
+    kucuk = ileti.lower()
+    if kod == 402 or "credit balance" in kucuk:
+        return ("Claude API hesabında kredi kalmamış ya da ödeme sorunu var. Claude Console > "
+                "Billing bölümünden kredi yükleyin.")
+    if "organization has been disabled" in kucuk:
+        return "Claude API hesabı (kuruluş) devre dışı bırakılmış. Claude Console'dan kontrol edin."
+    if kod >= 500:
+        return f"Claude şu anda yanıt veremiyor (sunucu hatası {kod}). Biraz sonra tekrar deneyin."
+    return f"Claude API hatası ({kod}): {ileti}"
+
+
 def claude_yorumla(metin, adlar, yil, ay, api_anahtari, model, effort="high", kirmizi=()):
     """Kurallar metnini Claude ile yorumlar. adlar: bilinen tüm kişi adları."""
     import anthropic
@@ -284,15 +297,20 @@ def claude_yorumla(metin, adlar, yil, ay, api_anahtari, model, effort="high", ki
                 raise
             yanit = client.messages.create(**istek)
     except anthropic.AuthenticationError:
-        raise ClaudeHatasi("API anahtarı geçersiz. Ayarlar > Genel bölümünden kontrol edin.")
+        raise ClaudeHatasi("API anahtarı geçersiz ya da iptal edilmiş. Ayarlar > Genel bölümünden "
+                           "yeni bir anahtar girin.")
     except anthropic.PermissionDeniedError:
-        raise ClaudeHatasi("API anahtarının bu modele erişim izni yok.")
+        raise ClaudeHatasi("API anahtarının bu işlem için izni yok. Anahtarın yetkilerini Claude "
+                           "Console'dan kontrol edin.")
+    except anthropic.NotFoundError:
+        raise ClaudeHatasi(f"“{model}” modeli bulunamadı ya da hesabınıza açık değil. "
+                           "Ayarlar > Genel bölümünden modeli kontrol edin.")
     except anthropic.RateLimitError:
         raise ClaudeHatasi("Claude API istek sınırına takıldı. Biraz sonra tekrar deneyin.")
     except anthropic.APIConnectionError:
         raise ClaudeHatasi("Claude'a bağlanılamadı (internet bağlantısını kontrol edin).")
     except anthropic.APIStatusError as e:
-        raise ClaudeHatasi(f"Claude API hatası ({e.status_code}): {e.message}")
+        raise ClaudeHatasi(_api_hata_metni(e.status_code, e.message))
 
     if yanit.stop_reason == "refusal":
         raise ClaudeHatasi("Claude bu metni yorumlamayı reddetti. Metni sadeleştirip tekrar deneyin.")

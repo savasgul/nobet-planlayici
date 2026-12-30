@@ -1,13 +1,16 @@
 """Kalıcı kural ekleme / düzenleme penceresi (Ayarlar > Kurallar)."""
 import copy
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QRadioButton, QSpinBox, QVBoxLayout, QWidget,
+    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QRadioButton,
+    QSpinBox, QVBoxLayout, QWidget,
 )
 
+from nobet import birikim
 from nobet import kurallar_kalici as kk
-from nobet.takvim import GUN_ADLARI
+from nobet.takvim import AY_ADLARI, GUN_ADLARI
 
 KISA_GUNLER = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
 
@@ -63,6 +66,8 @@ class KuralPenceresi(QDialog):
         self.tarihler = QLineEdit()
         self.tarihler.setPlaceholderText("GG.AA.YYYY, GG.AA.YYYY (isteğe bağlı)")
 
+        self._birikimli_alanlari(kisiler)
+
         self.kesin = QRadioButton("Kesin (asla çiğnenmez)")
         self.mumkunse = QRadioButton("Mümkünse (çiğnenirse raporlanır)")
         grup = QButtonGroup(self)
@@ -87,6 +92,10 @@ class KuralPenceresi(QDialog):
         self.form.addRow("Alan", self.alan)
         self.form.addRow("Haftanın günleri", hg)
         self.form.addRow("Tarihler", self.tarihler)
+        self.form.addRow("Geriye bakış", self.pencere)
+        self.form.addRow("Dengelenecekler", self.olcut_kutusu)
+        self.form.addRow("Bir ayda en çok fark", self.telafi)
+        self.form.addRow("Hesaba katılmasın", self.haric_kutusu)
         self.form.addRow("Uygulama", kesinlik)
         self.form.addRow("", self.acik)
 
@@ -106,6 +115,76 @@ class KuralPenceresi(QDialog):
         else:
             self._tur_degisti()
 
+    # ------------------------------------------------------------------ birikimli adalet
+    def _birikimli_alanlari(self, kisiler):
+        self.pencere = QComboBox()
+        for anahtar, (etiket, _n) in birikim.PENCERELER.items():
+            self.pencere.addItem(etiket, anahtar)
+        self.olcut_kutusu = QWidget()
+        od = QHBoxLayout(self.olcut_kutusu)
+        od.setContentsMargins(0, 0, 0, 0)
+        self.olcutler = {}
+        for o in birikim.OLCUTLER:
+            ad = birikim.OLCUT_ADLARI[o]
+            self.olcutler[o] = QCheckBox(ad[0].upper() + ad[1:])
+            od.addWidget(self.olcutler[o])
+        od.addStretch()
+        self.telafi = QSpinBox()
+        self.telafi.setRange(1, 5)
+        self.telafi.setSuffix(" nöbet")
+        self.telafi.setToolTip("Geçmiş farkı kapatmak için bir ayda en çok bu kadar fazla ya da eksik nöbet")
+
+        self.haric_kisi, self.haric_ay = QComboBox(), QComboBox()
+        for kid, ad in kisiler:
+            self.haric_kisi.addItem(ad, kid)
+        for etiket in self.depo.arsiv_aylari():
+            self.haric_ay.addItem(self._ay_adi(etiket), etiket)
+        ekle, cikar = QPushButton("Ekle"), QPushButton("Çıkar")
+        ekle.clicked.connect(self._haric_ekle_tiklandi)
+        cikar.clicked.connect(lambda: self.haric_listesi.takeItem(self.haric_listesi.currentRow()))
+        ekle.setEnabled(bool(kisiler) and self.haric_ay.count() > 0)
+        self.haric_listesi = QListWidget()
+        self.haric_listesi.setMaximumHeight(90)
+        self.haric_kutusu = QWidget()
+        self.haric_kutusu.setToolTip("Doğum izni, uzun rapor gibi nedenlerle o ayı sayılmayacak kişiler")
+        hd = QVBoxLayout(self.haric_kutusu)
+        hd.setContentsMargins(0, 0, 0, 0)
+        satir = QHBoxLayout()
+        satir.addWidget(self.haric_kisi, 2)
+        satir.addWidget(self.haric_ay, 1)
+        satir.addWidget(ekle)
+        satir.addWidget(cikar)
+        hd.addLayout(satir)
+        hd.addWidget(self.haric_listesi)
+
+    @staticmethod
+    def _ay_adi(etiket):
+        yil, ay = etiket.split("-")
+        return f"{AY_ADLARI[int(ay) - 1]} {yil}"
+
+    def _haric_kayitlari(self):
+        return [list(self.haric_listesi.item(i).data(Qt.UserRole)) for i in range(self.haric_listesi.count())]
+
+    def _haric_ekle(self, kid, etiket):
+        ad = next((k["ad"] for k in self.depo.kisiler if k["id"] == kid), None)
+        if ad is None or [kid, etiket] in self._haric_kayitlari():
+            return
+        item = QListWidgetItem(f"{ad} — {self._ay_adi(etiket)}")
+        item.setData(Qt.UserRole, [kid, etiket])
+        self.haric_listesi.addItem(item)
+
+    def _haric_ekle_tiklandi(self):
+        self._haric_ekle(self.haric_kisi.currentData(), self.haric_ay.currentData())
+
+    def _birikimli_doldur(self, k):
+        self.pencere.setCurrentIndex(max(0, self.pencere.findData(str(k.get("pencere")))))
+        for o, kutu in self.olcutler.items():
+            kutu.setChecked(o in (k.get("olcutler") or ()))
+        self.telafi.setValue(k.get("telafi") or 1)
+        self.haric_listesi.clear()
+        for kid, etiket in k.get("haric") or ():
+            self._haric_ekle(kid, etiket)
+
     # ------------------------------------------------------------------
     def _secili_tur(self):
         return self.tur.currentData()
@@ -122,6 +201,10 @@ class KuralPenceresi(QDialog):
             self.alan: t == "alan_kapali",
             self.hafta_gunleri[0].parentWidget(): t in kk.GUNLU_TURLER,
             self.tarihler: t in kk.GUNLU_TURLER,
+            self.pencere: t == "birikimli",
+            self.olcut_kutusu: t == "birikimli",
+            self.telafi: t == "birikimli",
+            self.haric_kutusu: t == "birikimli",
             self.kesin.parentWidget(): kk.kesinlik_secilir(t),
         }
         for w, gorunur in goster.items():
@@ -133,6 +216,8 @@ class KuralPenceresi(QDialog):
             self.mumkunse.setChecked(not varsayilan["kesin"])
             if "en_cok" in varsayilan and t != "kisi_sinir":
                 self.sayi.setValue(varsayilan["en_cok"])
+            if t == "birikimli":
+                self._birikimli_doldur(varsayilan)
             self.acik.setChecked(True)
         self.adjustSize()
 
@@ -149,6 +234,8 @@ class KuralPenceresi(QDialog):
             self.sayi.setValue(k.get("en_cok") or 1)
         if k["tur"] == "alan_kapali":
             self.alan.setCurrentIndex(max(0, self.alan.findData(k.get("alan"))))
+        if k["tur"] == "birikimli":
+            self._birikimli_doldur(k)
         for i, c in enumerate(self.hafta_gunleri):
             c.setChecked(i in (k.get("hafta_gunleri") or ()))
         self.tarihler.setText(kk.tarihleri_yaz(k.get("tarihler") or []))
@@ -172,6 +259,10 @@ class KuralPenceresi(QDialog):
             yeni["en_cok"] = self.sayi.value()
         if t == "alan_kapali":
             yeni["alan"] = self.alan.currentData()
+        if t == "birikimli":
+            yeni.update(pencere=self.pencere.currentData(),
+                        olcutler=[o for o, kutu in self.olcutler.items() if kutu.isChecked()],
+                        telafi=self.telafi.value(), haric=self._haric_kayitlari())
         if t in kk.GUNLU_TURLER:
             yeni["hafta_gunleri"] = [i for i, c in enumerate(self.hafta_gunleri) if c.isChecked()]
             try:

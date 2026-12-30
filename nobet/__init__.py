@@ -1,5 +1,8 @@
 """Nöbet planlayıcı çekirdeği: çözücü, doğrulama, Excel, kurallar ve veri saklama."""
 
+# Pencere başlığında görünür; paketle.sh de buradan okur
+SURUM = "1.2.0"
+
 VARSAYILAN_ALANLAR = [
     "Merkez Ameliyathane",
     "Kadın Doğum Ameliyathane",

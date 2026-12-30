@@ -4,18 +4,20 @@ Bu klasör, doktor nöbet çizelgesi hazırlayan Python betiğinin ve ileride ya
 **masaüstü uygulamasının** temelidir. Claude bu klasörde açıldığında önce bu dosyayı,
 sonra ihtiyaca göre `docs/` altındaki dosyaları okumalı.
 
-## Şu anki durum (15.12.2026)
+## Şu anki durum (30.12.2026)
 
 - **Masaüstü uygulaması v1.0 hazır** (`uygulama.py`, `arayuz/`, `nobet/`): ay/yıl seçimi,
   kişi checkbox'ları, Ayarlar'da kişi/alan yönetimi, Claude ile yorumlanan Kurallar alanı
   (mazeret / nöbet istenen [sert] / istenmeyen [yumuşak]), Excel Masaüstü'ne, yıllık döküm.
   Ayrıntı: `docs/12-masaustu-uygulamasi.md`. Paket: `./paketle.sh` → `dist/*.app`, `.dmg`.
-- **Kalıcı kurallar** (15.12.2026): Ayarlar > Kurallar sekmesi, 9 tür (K1–K9), Kesin/Mümkünse.
+- **Kalıcı kurallar** (15.12.2026): Ayarlar > Kurallar sekmesi, 10 tür (K1–K10), Kesin/Mümkünse.
   Ana ekrandaki eski "Kurallar" alanının adı artık **Mazeretler** (yalnız o aya ait günler +
   bu aya özel "aynı gün olmasın"). Ayrıntı: `docs/03` sonu, `docs/04` Hedef 5–6.
 - **Dini bayramlar** (arife dahil) 2026–2030 Diyanet listesinden otomatik kırmızı
   (`takvim.DINI_BAYRAM_BASLANGIC`, `docs/05`); 2030 sonrası için tablo genişletilmeli.
-- GitHub'da son sürüm **v1.1.0** (kalıcı kurallar + dini bayramlar, dmg ekli).
+- **Birikimli adalet (K10)** ve üç düzeltme kodda (**v1.2.0**, 30.12.2026): `nobet/birikim.py`,
+  `docs/04` Hedef 7. Sürüm numarası tek yerde: `nobet.SURUM` (paket ve pencere başlığı okur).
+- GitHub'da son sürüm **v1.2.0** (birikimli adalet, dmg ekli).
 - `nobet_planlayici.py` CLI olarak çalışmaya devam eder (aynı çekirdeği kullanır).
 - Claude yorumlama gerçek API ile denendi: bir yorumlama ≈ $0,03 (Opus 5.5, high). Ayrıntı `docs/10`.
 
@@ -34,7 +36,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   --ozel 31 --cikti nobet_2026_12.xlsx
 ```
 
-Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PySide6 6.12, anthropic 2.21.
+Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PySide6 6.12, anthropic 2.25.
 
 ## Dosya haritası
 
@@ -42,7 +44,7 @@ Test edilen ortam: macOS (arm64), Python 3.14, ortools 9.15, openpyxl 3.1.5, PyS
 |---|---|
 | `uygulama.py` | Masaüstü uygulamasının girişi (`--oz-test` paket içi sınama) |
 | `arayuz/` | PySide6 pencereleri: ana pencere, ayarlar, kural önizleme (Mazeretler onayı), kural düzenle (kalıcı kural) |
-| `nobet/` | Çekirdek: `cozucu` (coz, on_kontrol), `dogrulama`, `cikti` (aylık + yıllık Excel), `girdi`, `depo` (JSON), `kurallar` (Mazeretler metni: Claude + yerel), `kurallar_kalici` (Ayarlar > Kurallar), `planlama` |
+| `nobet/` | Çekirdek: `cozucu` (coz, on_kontrol), `dogrulama`, `cikti` (aylık + yıllık Excel), `girdi`, `depo` (JSON), `kurallar` (Mazeretler metni: Claude + yerel), `kurallar_kalici` (Ayarlar > Kurallar), `birikim` (geçmiş ayların farkı), `planlama` |
 | `nobet_planlayici.py` | Komut satırı (CLI), çekirdeği kullanır |
 | `tests/` | `unittest` testleri |
 | `paketle.sh` | PyInstaller + hdiutil ile `.app` / `.dmg` |

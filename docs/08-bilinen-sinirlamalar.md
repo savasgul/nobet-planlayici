@@ -21,10 +21,10 @@ Kod incelenirken fark edilenler. Masaüstü uygulamasına geçerken düzeltilmes
 
 | # | Öncelik | Sorun |
 |---|---|---|
-| 10 | Y | Toplam nöbet eşitliği izin günlerini hesaba katmıyor (izinli kişi de aynı sayıya zorlanıyor) |
+| 10 | Y | Toplam nöbet eşitliği izin günlerini hesaba katmıyor (izinli kişi de aynı sayıya zorlanıyor) — ✅ K9 açılırsa |
 | 11 | O | Tüm ağır günler eşit ağırlıkta (bayram = sıradan Cumartesi) |
 | 12 | O | Ağırlıklar (100/40/1) kodda sabit, ayarlanamıyor |
-| 13 | O | Aylar arası adalet yok: her ay sıfırdan başlıyor (geçen ay 3 hafta sonu tutan bu ay da 3 tutabilir) |
+| 13 | O | Aylar arası adalet yok: her ay sıfırdan başlıyor (geçen ay 3 hafta sonu tutan bu ay da 3 tutabilir) — ✅ K10 açılırsa (30.12.2026) |
 | 14 | D | Nöbetlerin ay içine yayılması hedeflenmiyor (ilk yarıda yığılma olabilir) |
 | 15 | D | Hafta içi gün dağılımı (herkes Cuma tutmasın) hedeflenmiyor |
 

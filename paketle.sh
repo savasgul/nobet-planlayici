@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 PY=.venv/bin/python
 AD="Nobet Planlayici"
-SURUM="1.0.0"
+SURUM=$($PY -c "import nobet; print(nobet.SURUM)")
 
 $PY -m pip install -q pyinstaller
 
@@ -29,7 +29,7 @@ PLIST="dist/$AD.app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :NSDesktopFolderUsageDescription string Oluşturulan Excel çizelgeleri Masaüstüne kaydedilir." "$PLIST" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :LSApplicationCategoryType string public.app-category.productivity" "$PLIST" 2>/dev/null || true
 
-# İmzasız dağıtım: yerel (ad-hoc) imza; ilk açılışta sağ tık > Aç gerekir
+# İmzasız dağıtım: yerel (ad-hoc) imza; ilk açılışta Gizlilik ve Güvenlik > Yine de Aç gerekir
 # Masaüstü/iCloud klasörünün eklediği gizli öznitelikler imzayı bozar
 xattr -cr "dist/$AD.app"
 codesign --force --deep --sign - "dist/$AD.app"

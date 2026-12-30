@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 from ortools.sat.python import cp_model
 
+from . import birikim
 from . import kurallar_kalici as kk
 from .takvim import gun_sayisi
 
@@ -26,6 +27,10 @@ AGIRLIK_ALAN_ROTASYON = 1
 AGIRLIK_ISTENMEYEN = 200  # istenmeyen günde nöbet başına ceza
 AGIRLIK_KURAL = 200       # "mümkünse" kuralın her ihlali için ceza
 AGIRLIK_ORANTILI = 20     # orantılı hedeften sapma (onda bir nöbet başına)
+# Birikimli adalet: hedeften (en büyük sapma, toplam sapma) ağırlığı, onda bir nöbet başına.
+# Bir nöbetin yer değiştirmesi en çok 180 puan kazandırır; istenmeyen gün cezasının altında kalır.
+AGIRLIK_BIRIKIM_TOPLAM = (10, 1)
+AGIRLIK_BIRIKIM_AGIR = (2, 2)
 
 
 def _yasak_gunler(p, yil, ay, min_aralik):
@@ -204,21 +209,46 @@ def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
     toplam = [sum(x[k, g, a] for g in gunler for a in range(A)) for k in range(N)]
     agir = [sum(x[k, g, a] for g in agir_gunler for a in range(A)) for k in range(N)]
 
-    hedef = AGIRLIK_AGIR_GUN * yayilim(agir, "agir")
-    if kk.orantili_mi(kurallar):
-        # Hedef nöbet sayısı müsait gün sayısıyla orantılı; en büyük sapma küçük olsun
-        vardiya = n_gun * A - len(kapali)
-        musait = [n_gun - len(yasaklar[k]) for k in range(N)]
-        M = sum(musait) or 1
+    def sapma(ifadeler, hedefler, ad, agirlik_max, agirlik_toplam):
+        """Kişi başı hedeften sapma cezası (onda bir nöbet biriminde)."""
         sapmalar = []
         for k in range(N):
-            hedef10 = round(10 * vardiya * musait[k] / M)
-            s_k = m.NewIntVar(0, 10 * n_gun * A, f"sapma_{k}")
-            m.AddAbsEquality(s_k, 10 * toplam[k] - hedef10)
+            s_k = m.NewIntVar(0, 10 * n_gun * A, f"sapma_{ad}_{k}")
+            m.AddAbsEquality(s_k, 10 * ifadeler[k] - round(10 * hedefler[k]))
             sapmalar.append(s_k)
-        en_buyuk = m.NewIntVar(0, 10 * n_gun * A, "sapma_max")
+        en_buyuk = m.NewIntVar(0, 10 * n_gun * A, f"sapma_{ad}_max")
         m.AddMaxEquality(en_buyuk, sapmalar)
-        hedef += AGIRLIK_ORANTILI * en_buyuk + sum(sapmalar)
+        return agirlik_max * en_buyuk + agirlik_toplam * sum(sapmalar)
+
+    vardiya = n_gun * A - len(kapali)
+    musait = [n_gun - len(yasaklar[k]) for k in range(N)]
+    orantili, bk = kk.orantili_mi(kurallar), kk.birikimli(kurallar)
+    olcutler = bk["olcutler"] if bk else ()
+    if bk:
+        bayram = {g for g in agir_gunler if g in bk["kirmizi"]}
+        gun_kumesi = {birikim.HAFTA_SONU: set(agir_gunler) - bayram, birikim.BAYRAM: bayram}
+        acik = {birikim.TOPLAM: vardiya,
+                **{o: sum(1 for g in gk for a in range(A) if (g, a) not in kapali)
+                   for o, gk in gun_kumesi.items()}}
+        hedefler = birikim.hedefler(acik, musait if orantili else [1] * N,
+                                    kk.aylik_sinirlar(kurallar, N, n_gun), bk["telafi"])
+
+    # Ağır günler: birikimli adalet hafta sonu ya da bayramı dengeliyorsa ikisi ayrı hedeflenir
+    if set(olcutler) & {birikim.HAFTA_SONU, birikim.BAYRAM}:
+        hedef = 0
+        for o, gk in gun_kumesi.items():
+            if gk:
+                say = [sum(x[k, g, a] for g in gk for a in range(A)) for k in range(N)]
+                hedef += sapma(say, hedefler[o], o, *AGIRLIK_BIRIKIM_AGIR)
+    else:
+        hedef = AGIRLIK_AGIR_GUN * yayilim(agir, "agir")
+
+    if birikim.TOPLAM in olcutler:
+        hedef += sapma(toplam, hedefler[birikim.TOPLAM], "toplam", *AGIRLIK_BIRIKIM_TOPLAM)
+    elif orantili:
+        # Hedef nöbet sayısı müsait gün sayısıyla orantılı; en büyük sapma küçük olsun
+        M = sum(musait) or 1
+        hedef += sapma(toplam, [vardiya * mg / M for mg in musait], "toplam", AGIRLIK_ORANTILI, 1)
     else:
         hedef += AGIRLIK_TOPLAM * yayilim(toplam, "toplam")
 
@@ -361,7 +391,7 @@ def _kurallari_ekle(m, x, kurallar, kisiler, A, yil, ay, toplam):
         elif t == "izne_cikis" and not kesin:  # kesin olanı yasak günlere eklendi
             for k, yasak in kural["yasak"].items():
                 cezalar.extend(d[k, g] for g in yasak)
-        # alan_kapali ve orantili coz() içinde ele alınır
+        # alan_kapali, orantili ve birikimli coz() içinde ele alınır
     return cezalar
 
 

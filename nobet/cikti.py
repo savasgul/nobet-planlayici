@@ -43,8 +43,9 @@ KAPALI = "—"  # kapalı alan-gün hücresi (Ayarlar > Kurallar > Alan kapalı)
 
 
 def excel_yaz(cizelge, kisiler, alanlar, yil, ay, hafta_sonu, kirmizi, yol,
-              istenmeyen_ihlal=None, kural_raporu=None):
-    """kural_raporu: {"uygulanan": [...], "karsilanamayan": [...], "notlar": [...]} (Özet'in altına)"""
+              istenmeyen_ihlal=None, kural_raporu=None, denge=None):
+    """kural_raporu: {"uygulanan": [...], "karsilanamayan": [...], "notlar": [...]} (Özet'in altına)
+    denge: planlama.denge_raporu() çıktısı (birikimli adalet açıksa "Birikimli denge" sayfası)"""
     n_gun = gun_sayisi(yil, ay)
     istenmeyen_ihlal = istenmeyen_ihlal or {}
 
@@ -120,7 +121,45 @@ def excel_yaz(cizelge, kisiler, alanlar, yil, ay, hafta_sonu, kirmizi, yol,
             r += 1
             oz.cell(row=r, column=1, value=metin)
 
+    if denge:
+        _denge_sayfasi(wb, *denge)
     wb.save(yol)
+
+
+def _denge_sayfasi(wb, olcut_adlari, satirlar):
+    """Birikimli adalet: her ölçüt için aya giriş farkı, bu ay tutulan/beklenen, kalan fark."""
+    ws = wb.create_sheet("Birikimli denge")
+    _baslik(ws, 1, 1, "Ad")
+    ws.merge_cells(start_row=1, start_column=1, end_row=2, end_column=1)
+    for i, olcut in enumerate(olcut_adlari):
+        bas = 2 + i * 4
+        _baslik(ws, 1, bas, olcut[0].upper() + olcut[1:])
+        ws.merge_cells(start_row=1, start_column=bas, end_row=1, end_column=bas + 3)
+        for j, b in enumerate(("Önceki fark", "Bu ay", "Beklenen", "Kalan fark")):
+            _baslik(ws, 2, bas + j, b)
+    for r, (ad, hucreler) in enumerate(satirlar, start=3):
+        ws.cell(row=r, column=1, value=ad).border = KENAR
+        for i, h in enumerate(hucreler):
+            for j in range(4):
+                deger = "—" if h is None or h[j] is None else round(h[j], 1)
+                c = ws.cell(row=r, column=2 + i * 4 + j, value=deger)
+                c.border = KENAR
+                c.alignment = ORTA
+                if j in (0, 3) and deger != "—":
+                    c.number_format = '+0.0;-0.0;0.0'
+                    c.font = Font(bold=j == 3)
+                elif j == 2 and deger != "—":
+                    c.number_format = "0.0"
+    r = len(satirlar) + 4
+    for metin in ("Artı: payından fazla tutmuş, eksi: payından az tutmuş.",
+                  "Beklenen: ayın nöbetlerinin müsait gün sayısına göre paylaşımı.",
+                  "“—”: geçmişi yok ya da dengelemeye girmiyor (kişiye özel sınır / hariç tutulan ay)."):
+        ws.cell(row=r, column=1, value=metin)
+        r += 1
+    ws.column_dimensions["A"].width = 32
+    for j in range(2, 2 + 4 * len(olcut_adlari)):
+        ws.column_dimensions[get_column_letter(j)].width = 12
+    ws.freeze_panes = "B3"
 
 
 # --------------------------------------------------------------------------

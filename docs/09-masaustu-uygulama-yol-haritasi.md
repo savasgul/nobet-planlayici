@@ -114,10 +114,15 @@ testler (sabit seed, `num_workers = 1`).
 Henüz yapılmayanlar: Intel paketi,
 Apple Developer ID imzası, çizelgenin uygulama içinde görüntülenip elle düzenlenmesi.
 
-## Planlanan: Birikimli adalet (16.12.2026, karar bekliyor, uygulanmadı)
+## Birikimli adalet (plan 16.12.2026, uygulandı 30.12.2026, v1.2.0)
 
-Kaynak: `11-ek-kural-onerileri.md` öneri 22. Sorular diğer Mac'teki kullanıcıya iletildi;
-yanıtlar gelince bu bölüm güncellenip onaydan sonra kodlanacak.
+Kaynak: `11-ek-kural-onerileri.md` öneri 22. Kullanıcı uygulanmasını istedi; aşağıdaki yedi
+soruya ayrı yanıt gelmediği için **işaretli öneriler** esas alındı (1c, 2 üçü de, 3 a+b, 4b,
+5a, 6a, 7a). Dönem (1), ölçütler (2) ve telafi hızı (4) kural penceresinden değiştirilebilir;
+5 ve 6 kodda sabittir. Son hali: `04` Hedef 7.
+
+Plandan farklar: Excel'de Özet'e iki sütun yerine ayrı "Birikimli denge" sayfası; kişiye özel
+sınırı (K3) olanlar dengelemeye girmez.
 
 ### Sorun
 

@@ -95,3 +95,15 @@ adalet; Intel paketi; Developer ID imzası; uygulama içinde çizelge görüntü
   doktor sayfasından `personel.csv` dosyasına alındı; dosya `.gitignore`'da, depoya girmez.
 - Dini bayramlar (arife dahil) 2026–2030 için Diyanet listesinden takvime eklendi (`takvim.DINI_BAYRAM_BASLANGIC`); aynı güne düşen iki tatil birlikte adlandırılır.
 - v1.1.0 sürümü GitHub'da yayımlandı.
+
+## 30.12.2026 — v1.2.0: birikimli adalet ve üç düzeltme
+
+- Bildirilen sorun ("Mazeretleri yorumla" etkin değil): düğmede hata bulunmadı; en olası neden
+  o Mac'te API anahtarının kayıtlı olmaması. Anahtar her Mac'te ayrı girilir.
+- Düzeltmeler: kredi / kapalı hesap / model / sunucu hataları Türkçe; onay satırında "aynı gün
+  olmasın" çift sayısı artık kaybolmuyor; sürüm tek yerde (`nobet.SURUM`), paket ve pencere
+  başlığı oradan okur (v1.1.0 paketi kendini 1.0.0 gösteriyordu).
+- K10 birikimli adalet eklendi (`nobet/birikim.py`; `04` Hedef 7, `09`).
+- Model kararı: Opus 5.5'te kalındı (iş için yeterli; 5.6 aynı fiyatta, kazanç beklenmiyor).
+- Paketler güncellendi (anthropic 2.25.0); `protobuf` OR-Tools nedeniyle 6.x'te kalır.
+- Testler: `tests/test_birikim.py` (12 test; toplam 36, hepsi geçiyor).
