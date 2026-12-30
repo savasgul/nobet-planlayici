@@ -1,0 +1,58 @@
+# Testleri Windows'ta çalıştırır, kurulum .exe'sini üretir ve kurup sınar.
+name: Windows paketi
+
+on:
+  push:
+    branches: [main, windows]
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paket:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Bağımlılıklar
+        run: python -m pip install -r requirements.txt
+      - name: Testler
+        run: python -m unittest discover tests -v
+      - name: Paketle
+        run: ./windows/paketle.ps1
+      - name: Kur ve sına
+        run: |
+          $rapor = "$PWD\rapor"
+          New-Item -ItemType Directory -Force $rapor | Out-Null
+          $k = Start-Process dist\NobetPlanlayici-Kurulum.exe -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=$rapor\kurulum.log"
+          if ($k.ExitCode) { throw "Kurulum hatası: $($k.ExitCode)" }
+          $klasor = "$env:LOCALAPPDATA\Programs\NobetPlanlayici"
+          $p = Start-Process "$klasor\Nobet Planlayici.exe" -PassThru -ArgumentList "--oz-test","`"$rapor`""
+          $null = $p.Handle  # yoksa ExitCode boş kalır
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Öz-test 3 dakikada bitmedi" }
+          Get-Content "$rapor\oz-test.txt" -Encoding utf8
+          if ($p.ExitCode -ne 0) { throw "Öz-test hatası: $($p.ExitCode)" }
+          $s = Start-Process "$klasor\unins000.exe" -Wait -PassThru -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES"
+          if ($s.ExitCode) { throw "Kaldırma hatası: $($s.ExitCode)" }
+          Get-FileHash dist\NobetPlanlayici-Kurulum.exe | Format-List
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rapor
+          path: rapor
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NobetPlanlayici-Kurulum
+          path: dist/NobetPlanlayici-Kurulum.exe
+          if-no-files-found: error

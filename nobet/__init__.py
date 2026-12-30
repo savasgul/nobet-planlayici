@@ -1,7 +1,7 @@
 """Nöbet planlayıcı çekirdeği: çözücü, doğrulama, Excel, kurallar ve veri saklama."""
 
-# Pencere başlığında görünür; paketle.sh de buradan okur
-SURUM = "1.2.0"
+# Pencere başlığında görünür; paketleme betikleri de buradan okur
+SURUM = "1.3.0"
 
 VARSAYILAN_ALANLAR = [
     "Merkez Ameliyathane",

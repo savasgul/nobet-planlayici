@@ -1,6 +1,5 @@
 """Ana pencere: ay/yıl, kişi seçimi, özel günler, mazeretler, çizelge oluşturma."""
 import os
-import subprocess
 import time
 from datetime import date
 
@@ -24,8 +23,7 @@ from nobet.takvim import (
 from .ayarlar import AyarlarPenceresi
 from .isci import Isci
 from .kural_onizleme import KuralOnizleme
-
-MASAUSTU = os.path.expanduser("~/Desktop")
+from .sistem import MASAUSTU, dosyayi_goster
 
 KURAL_ORNEGI = """Örnek:
 Dr. Ayşe Kara 3-5 arası mazeretli, 12'de nöbet istiyor.
@@ -34,10 +32,6 @@ Cemre Aydın 24-26 izinli; 31'inde tutmak istemiyor.
 İlker Şen ayın 20'sinde nöbet istiyor, cumaları istemiyor.
 
 Mazeret nedeni (rapor, gebelik vb.) yazmayın; yalnızca günler gerekir."""
-
-
-def finder_goster(yol):
-    subprocess.run(["open", "-R", yol], check=False)
 
 
 class AnaPencere(QMainWindow):
@@ -448,7 +442,7 @@ class AnaPencere(QMainWindow):
             self._yaz(m)
         if sonuc.basarili:
             self._yaz(f"Kaydedildi: {sonuc.yol}")
-            finder_goster(sonuc.yol)
+            dosyayi_goster(sonuc.yol)
         else:
             QMessageBox.warning(self, "Çizelge oluşturulamadı", "\n".join(sonuc.mesajlar[:25]))
 
@@ -486,7 +480,7 @@ class AnaPencere(QMainWindow):
         aylar = ", ".join(AY_ADLARI[a - 1] for a in sorted(kayitlar))
         self._yaz(f"Yıllık çizelge ({yil}): {n} kişi, arşivdeki aylar: {aylar}")
         self._yaz(f"Kaydedildi: {yol}")
-        finder_goster(yol)
+        dosyayi_goster(yol)
 
     def _excel_ice_aktar(self):
         yollar, _ = QFileDialog.getOpenFileNames(self, "Aylık çizelge Excel'leri", MASAUSTU, "Excel (*.xlsx)")

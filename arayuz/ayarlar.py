@@ -14,6 +14,7 @@ from nobet.depo import api_anahtari_oku, api_anahtari_yaz
 from nobet.girdi import personel_csv_oku
 
 from .kural_duzenle import KuralPenceresi
+from .sistem import ANAHTAR_DEPOSU
 
 MODELLER = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 EFFORTLAR = ["low", "medium", "high", "xhigh", "max"]
@@ -447,7 +448,7 @@ class AyarlarPenceresi(QDialog):
         form.addRow("Claude API anahtarı", api_satir)
         form.addRow("", self.api_durum)
         not_ = QLabel(
-            "Anahtar macOS Anahtar Zinciri'nde saklanır, dosyaya yazılmaz. Mazeretler metni "
+            f"Anahtar dosyaya yazılmaz; güvenli depoda ({ANAHTAR_DEPOSU}) saklanır. Mazeretler metni "
             "Claude'a gönderilmeden önce kişi adları K01, K02… kodlarına çevrilir."
         )
         not_.setWordWrap(True)
@@ -466,7 +467,7 @@ class AyarlarPenceresi(QDialog):
         try:
             api_anahtari_yaz(anahtar)
         except Exception as e:
-            QMessageBox.warning(self, "Anahtar", f"Anahtar Zinciri'ne yazılamadı: {e}")
+            QMessageBox.warning(self, "Anahtar", f"Anahtar kaydedilemedi ({ANAHTAR_DEPOSU}): {e}")
             return
         self.api_alani.clear()
         self._api_durum_guncelle()

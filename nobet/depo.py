@@ -1,15 +1,19 @@
 """Yerel veri saklama (JSON).
 
-Klasör: ~/Library/Application Support/NobetPlanlayici  (NOBET_VERI_KLASORU ile değiştirilebilir)
+Klasör (NOBET_VERI_KLASORU ile değiştirilebilir):
+    macOS    ~/Library/Application Support/NobetPlanlayici
+    Windows  %LOCALAPPDATA%\\NobetPlanlayici
     ayarlar.json          alanlar, kişiler, çözücü ve Claude ayarları
     arsiv/YYYY-AA.json    oluşturulan/içe aktarılan aylık çizelgeler (yıllık döküm için)
     kurallar/YYYY-AA.txt  o ay için yazılan kurallar metni
 
-API anahtarı dosyaya yazılmaz; macOS Anahtar Zinciri'nde (keyring) tutulur.
+API anahtarı dosyaya yazılmaz; işletim sisteminin güvenli deposunda (keyring) tutulur:
+macOS Anahtar Zinciri / Windows Kimlik Bilgisi Yöneticisi.
 """
 import json
 import os
 import re
+import sys
 import uuid
 from datetime import date, datetime, timedelta
 
@@ -23,9 +27,11 @@ VARSAYILAN_EFFORT = "high"
 
 
 def veri_klasoru():
-    yol = os.environ.get("NOBET_VERI_KLASORU") or os.path.expanduser(
-        "~/Library/Application Support/NobetPlanlayici"
-    )
+    if sys.platform == "win32":
+        ana = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~\\AppData\\Local")
+    else:
+        ana = os.path.expanduser("~/Library/Application Support")
+    yol = os.environ.get("NOBET_VERI_KLASORU") or os.path.join(ana, "NobetPlanlayici")
     os.makedirs(yol, exist_ok=True)
     return yol
 
