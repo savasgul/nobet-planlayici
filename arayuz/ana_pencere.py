@@ -145,9 +145,12 @@ class AnaPencere(QMainWindow):
         ice_aktar = QPushButton("Eski Excel içe aktar…")
         ice_aktar.clicked.connect(self._excel_ice_aktar)
         self.ilerleme = QProgressBar()
-        self.ilerleme.setRange(0, 1)
-        self.ilerleme.setTextVisible(True)
-        self.ilerleme.setFormat("")
+        self.ilerleme.setRange(0, 100)
+        self.ilerleme.setValue(0)
+        self.ilerleme.setTextVisible(False)  # macOS çubuğun içine yazı çizmez; yazı yandaki etikette
+        self.ilerleme_etiket = QLabel()
+        self.ilerleme_etiket.setMinimumWidth(190)
+        self._sure_siniri = None
         self.zamanlayici = QTimer(self)
         self.zamanlayici.timeout.connect(self._sure_guncelle)
 
@@ -157,6 +160,7 @@ class AnaPencere(QMainWindow):
         alt.addWidget(QLabel("Varyasyon:"))
         alt.addWidget(self.varyasyon)
         alt.addWidget(self.ilerleme, 1)
+        alt.addWidget(self.ilerleme_etiket)
         alt.addWidget(yillik)
         alt.addWidget(ice_aktar)
 
@@ -190,21 +194,30 @@ class AnaPencere(QMainWindow):
     def _yaz(self, metin):
         self.gunluk.appendPlainText(metin)
 
-    def _mesgul(self, mesgul, etiket=""):
+    def _mesgul(self, mesgul, etiket="", sure=None, tamamlandi=False):
+        """sure: işin en çok süreceği saniye; verilirse çubuk %0'dan dolar, yoksa süre belirsizdir."""
         for w in (self.olustur_dugme, self.yorumla_dugme, self.ay_secim, self.yil_secim):
             w.setEnabled(not mesgul)
-        self.ilerleme.setRange(0, 0 if mesgul else 1)
-        self.ilerleme.setFormat(etiket)
-        self._etiket = etiket
+        self._etiket, self._sure_siniri = etiket, sure
+        self.ilerleme.setRange(0, 0 if mesgul and not sure else 100)
+        self.ilerleme.setValue(100 if tamamlandi else 0)
         if mesgul:
             self._baslangic = time.monotonic()
-            self.zamanlayici.start(500)
+            self.zamanlayici.start(200)
+            self._sure_guncelle()
         else:
             self.zamanlayici.stop()
-            self.ilerleme.setFormat("")
+            self.ilerleme_etiket.setText("%100 tamamlandı" if tamamlandi else "")
 
     def _sure_guncelle(self):
-        self.ilerleme.setFormat(f"{self._etiket} {time.monotonic() - self._baslangic:.0f} sn")
+        gecen = time.monotonic() - self._baslangic
+        if self._sure_siniri:
+            # Çözücü kalan işi bildirmez; yüzde, süre sınırına göredir. %100 yalnız iş bitince.
+            yuzde = min(99, int(100 * gecen / self._sure_siniri))
+            self.ilerleme.setValue(yuzde)
+            self.ilerleme_etiket.setText(f"{self._etiket} %{yuzde}")
+        else:
+            self.ilerleme_etiket.setText(f"{self._etiket} {gecen:.0f} sn")
 
     def _secili_idler(self):
         return {k["id"] for k in self.depo.kisiler if k.get("secili", True)}
@@ -416,7 +429,7 @@ class AnaPencere(QMainWindow):
         yil, ay, kirmizi, seed = self.yil, self.ay, self._kirmizi_gunler(), self.varyasyon.value()
         self._yaz(f"— {AY_ADLARI[ay - 1]} {yil}: {len(kisiler)} kişi, çözücü çalışıyor "
                   f"(en çok {self.depo.ayarlar['sure']} sn)…")
-        self._mesgul(True, "Çizelge hesaplanıyor…")
+        self._mesgul(True, "Çizelge hesaplanıyor…", sure=int(self.depo.ayarlar["sure"]))
         self.iptal_dugme.setEnabled(True)
 
         def kaydet(s):
@@ -435,7 +448,7 @@ class AnaPencere(QMainWindow):
             self._yaz("İptal istendi; o ana kadar bulunan en iyi çözüm kullanılacak (varsa).")
 
     def _cizelge_bitti(self, sonuc):
-        self._mesgul(False)
+        self._mesgul(False, tamamlandi=sonuc.basarili)
         self.iptal_dugme.setEnabled(False)
         self._cozucu = None
         for m in sonuc.mesajlar:

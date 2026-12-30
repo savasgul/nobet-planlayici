@@ -19,7 +19,8 @@ sonra ihtiyaca göre `docs/` altındaki dosyaları okumalı.
   `docs/04` Hedef 7. Sürüm numarası tek yerde: `nobet.SURUM` (paket ve pencere başlığı okur).
 - **Windows desteği** (v1.3.0, 30.12.2026): kurulum exe'si GitHub Actions'ta üretilir
   (`docs/12` "Windows paketi"). Sisteme bağlı kod yalnız `arayuz/sistem.py` ve `depo.veri_klasoru`.
-- GitHub'da son sürüm **v1.2.0** (birikimli adalet, dmg ekli).
+- GitHub'da son sürüm **v1.2.0** (birikimli adalet, dmg ekli); Windows exe'si **v1.3.1 ön sürümünde**
+  (`windows` dalı; gerçek bilgisayarda denenince `main`'e alınıp asıl sürüm yapılacak).
 - `nobet_planlayici.py` CLI olarak çalışmaya devam eder (aynı çekirdeği kullanır).
 - Claude yorumlama gerçek API ile denendi: bir yorumlama ≈ $0,03 (Opus 5.5, high). Ayrıntı `docs/10`.
 

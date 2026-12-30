@@ -52,7 +52,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 - Mazeretler metin alanı (aya özgü, otomatik kaydedilir) + "Mazeretleri yorumla".
   (15.12.2026'ya kadar adı "Kurallar" idi; kullanıcı isteğiyle değişti. Kodda tanımlayıcılar
   `kural_*` / `nobet/kurallar.py` olarak kaldı.)
-- "Çizelge oluştur": arka planda çözer, ilerleme süresi, İptal. "Varyasyon" numarası
+- "Çizelge oluştur": arka planda çözer, %0–100 ilerleme (süre sınırına göre; erken
+  biterse %100'e atlar), İptal. "Varyasyon" numarası
   değiştirilerek aynı kurallarla farklı çizelge alınır.
 - Excel `~/Desktop/nobet_YYYY_AA.xlsx` (varsa `_2`, `_3`…), Finder'da gösterilir.
 - "Yıllık çizelge…": `~/Desktop/nobet_yillik_YYYY.xlsx`.

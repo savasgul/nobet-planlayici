@@ -114,3 +114,10 @@ adalet; Intel paketi; Developer ID imzası; uygulama içinde çizelge görüntü
   üretiliyor (`docs/12` "Windows paketi"). 36 test Windows'ta da geçti; kurulan uygulamanın
   öz-testi çözücü, Excel, Kimlik Bilgisi Yöneticisi ve pencereleri doğruladı.
 - Henüz denenmedi: gerçek bir kullanıcı bilgisayarında kurulum ve Windows'ta gerçek Claude çağrısı.
+
+## 30.12.2026 — v1.3.1: ilerleme çubuğu
+
+- Çizelge oluştururken gidip gelen çubuk yerine %0–100 dolan çubuk; yazı yandaki etikette (macOS
+  çubuğun içine yazı çizmez). Çözücü kalan işi bildirmediği için yüzde süre sınırına göredir,
+  %100 yalnız iş başarıyla bitince. Claude yorumlamasında süre belirsiz: çubuk hareketli kalır.
+- v1.3.0 ve v1.3.1 Windows exe'siyle ön sürüm olarak yayımlandı. Testler: 38.

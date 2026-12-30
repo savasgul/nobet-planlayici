@@ -182,8 +182,8 @@ Metni sonradan değiştirirseniz yeniden yorumlamanız gerekir (uygulama uyarır
 Mazeret yazmak zorunlu değildir; kutu boşsa yalnızca temel kurallar uygulanır.
 
 ### Adım 6 — Çizelge oluştur
-**Çizelge oluştur**'a basın. İlerleme çubuğu geçen süreyi gösterir (en çok ayarlardaki süre
-kadar). **İptal** o ana kadar bulunan en iyi çizelgeyi kullanır.
+**Çizelge oluştur**'a basın. İlerleme çubuğu ayarlardaki süreye göre %0'dan
+%100'e dolar; en iyi çizelge erken bulunursa doğrudan %100 olur. **İptal** o ana kadar bulunan en iyi çizelgeyi kullanır.
 
 Bitince:
 - Excel dosyası **Masaüstü'ne** `nobet_2026_12.xlsx` gibi bir adla kaydedilir ve klasöründe
