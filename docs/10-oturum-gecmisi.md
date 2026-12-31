@@ -130,4 +130,6 @@ adalet; Intel paketi; Developer ID imzası; uygulama içinde çizelge görüntü
   Neden K10: geçmişte fazla tutanın hedefi yaklaşık 0,5'e iniyor, 0 ile 1 eşit puanda kalıyordu.
 - K10'a iki yumuşak hedef eklendi: en az bir hafta sonu/tatil ve ikisinin toplamının dengesi
   (`docs/04` Hedef 7, madde 5). Aynı ayla üç denemede boş kalan olmadı, en çok 3 yerine 2 oldu.
-- Testler: 40.
+- Testler: 40. Mac dmg'si ve Windows exe'siyle asıl sürüm olarak yayımlandı.
+- Mac'te yeni paketin `--oz-test <klasör>` sınaması Ayarlar penceresinde Anahtar Zinciri onayını bekleyip
+  takılabilir; `PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring` ile çalıştırılırsa sormaz.

@@ -4,7 +4,7 @@ Bu klasör, doktor nöbet çizelgesi hazırlayan Python betiğinin ve ileride ya
 **masaüstü uygulamasının** temelidir. Claude bu klasörde açıldığında önce bu dosyayı,
 sonra ihtiyaca göre `docs/` altındaki dosyaları okumalı.
 
-## Şu anki durum (30.12.2026)
+## Şu anki durum (31.12.2026)
 
 - **Masaüstü uygulaması v1.0 hazır** (`uygulama.py`, `arayuz/`, `nobet/`): ay/yıl seçimi,
   kişi checkbox'ları, Ayarlar'da kişi/alan yönetimi, Claude ile yorumlanan Kurallar alanı
@@ -19,7 +19,7 @@ sonra ihtiyaca göre `docs/` altındaki dosyaları okumalı.
   `docs/04` Hedef 7. 31.12.2026: mümkünse herkese en az bir hafta sonu/tatil (v1.3.2). Sürüm numarası tek yerde: `nobet.SURUM` (paket ve pencere başlığı okur).
 - **Windows desteği** (v1.3.0, 30.12.2026): kurulum exe'si GitHub Actions'ta üretilir
   (`docs/12` "Windows paketi"). Sisteme bağlı kod yalnız `arayuz/sistem.py` ve `depo.veri_klasoru`.
-- GitHub'da son sürüm **v1.3.1** (30.12.2026): Mac dmg'si ve Windows exe'si aynı sürüm sayfasında; kod `main` dalında.
+- GitHub'da son sürüm **v1.3.2** (31.12.2026): Mac dmg'si ve Windows exe'si aynı sürüm sayfasında; kod `main` dalında.
   Windows'ta gerçek kullanıcı denemesi iyi geçti (kullanıcı bildirdi).
 - `nobet_planlayici.py` CLI olarak çalışmaya devam eder (aynı çekirdeği kullanır).
 - Claude yorumlama gerçek API ile denendi: bir yorumlama ≈ $0,03 (Opus 5.5, high). Ayrıntı `docs/10`.
