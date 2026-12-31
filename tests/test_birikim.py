@@ -116,6 +116,40 @@ class TestCozum(Temel):
         self.assertFalse(self.gunleri(self.AZ) & hafta_sonlari(YIL, AY))
         self.assertTrue(any("hepsi karşılandı" in m for m in plan.mesajlar))
 
+    def test_cok_tutan_da_en_az_bir_hafta_sonu_alir(self):
+        # COK geçmişte hafta sonlarını ve bayramı hep tuttu; telafi 5 ile iki hedefi de 0'a iner
+        # (taban olmadan hiç almaz), taban yine de 1 yazdırır
+        nobetler = {k["ad"]: [2, 5, 9, 14, 18] for k in self.depo.kisiler}
+        nobetler[self.COK] = [1, 7, 8, 10, 14, 15, 21, 22]
+        self.depo.arsiv_kaydet(kayit(2026, 11, nobetler, kirmizi=[10]))
+        agir = hafta_sonlari(YIL, AY) | {31}
+        plan = self.coz(telafi=5)
+        for ad in self.id:
+            self.assertTrue(self.gunleri(ad) & agir, ad)
+        self.assertFalse(any("en az bir hafta sonu" in m for m in plan.mesajlar))
+
+    def test_taban_disinda_kalanlar(self):
+        self.gecmis()
+        self.depo.kurallar.extend([kural("birikimli"), kural("kisi_sinir", kisi=self.id[self.COK], en_cok=4)])
+        agir = hafta_sonlari(YIL, AY) | {31}
+        kisiler, _, _ = self.girdi()
+        idx = {p["ad"]: i for i, p in enumerate(kisiler)}
+        izinli, istemeyen = [i for ad, i in idx.items() if ad != self.COK][:2]
+        kisiler[izinli]["izin"] = set(agir)
+        kisiler[istemeyen]["istenmeyen"] = set(agir)
+        derlenmis, _ = self.derle(kisiler, kirmizi={31})
+        taban = kk.agir_taban_kisileri(kisiler, derlenmis, YIL, AY)
+        self.assertEqual(taban, set(range(len(kisiler))) - {izinli, istemeyen, idx[self.COK]})
+
+        # Boş çizelgede hepsi raporlanır ama kesin ihlal sayılmaz
+        rapor = kk.ihlaller({}, kisiler, derlenmis, YIL, AY)
+        self.assertEqual([kesin for kesin, metin in rapor if "en az bir hafta sonu" in metin], [False])
+
+        # Yalnız toplam dengeleniyorsa taban yok
+        self.depo.kurallar[0]["olcutler"] = [T]
+        derlenmis, _ = self.derle(kisiler, kirmizi={31})
+        self.assertEqual(kk.agir_taban_kisileri(kisiler, derlenmis, YIL, AY), set())
+
     def test_haric_ay_ve_ozel_sinir_dengelenmez(self):
         self.gecmis()
         self.depo.kurallar.extend([

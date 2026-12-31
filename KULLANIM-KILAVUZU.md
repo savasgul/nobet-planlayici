@@ -104,7 +104,9 @@ Notlar:
 **Birikimli adalet** (eklemediğiniz sürece kapalıdır):
 - **Geriye bakış:** son 6 ay (önerilen), son 12 ay ya da bu takvim yılı. Geçmiş, arşivdeki
   aylardan okunur; arşivde olmayan eski ayları önce "Eski Excel içe aktar…" ile ekleyin.
-- **Dengelenecekler:** toplam, hafta sonu, bayram/tatil.
+- **Dengelenecekler:** toplam, hafta sonu, bayram/tatil. Hafta sonu ya da bayram seçiliyse
+  geçmişte çok tutan da mümkünse en az bir hafta sonu/tatil nöbeti alır; yazılamayan olursa
+  günlükte ve Excel Özet'te adı belirtilir (kişiye özel sınırı olanlar bunun dışındadır).
 - **Bir ayda en çok fark:** 1 ise kimse yalnız geçmiş yüzünden bir ayda yaklaşık 1 nöbetten
   fazla ya da az almaz; büyük farklar birkaç aya yayılır.
 - **Hesaba katılmasın:** doğum izni, uzun rapor gibi nedenlerle bir ayı sayılmayacak kişiyi

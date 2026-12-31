@@ -16,7 +16,7 @@ sonra ihtiyaca göre `docs/` altındaki dosyaları okumalı.
 - **Dini bayramlar** (arife dahil) 2026–2030 Diyanet listesinden otomatik kırmızı
   (`takvim.DINI_BAYRAM_BASLANGIC`, `docs/05`); 2030 sonrası için tablo genişletilmeli.
 - **Birikimli adalet (K10)** ve üç düzeltme kodda (**v1.2.0**, 30.12.2026): `nobet/birikim.py`,
-  `docs/04` Hedef 7. Sürüm numarası tek yerde: `nobet.SURUM` (paket ve pencere başlığı okur).
+  `docs/04` Hedef 7. 31.12.2026: mümkünse herkese en az bir hafta sonu/tatil (v1.3.2). Sürüm numarası tek yerde: `nobet.SURUM` (paket ve pencere başlığı okur).
 - **Windows desteği** (v1.3.0, 30.12.2026): kurulum exe'si GitHub Actions'ta üretilir
   (`docs/12` "Windows paketi"). Sisteme bağlı kod yalnız `arayuz/sistem.py` ve `depo.veri_klasoru`.
 - GitHub'da son sürüm **v1.3.1** (30.12.2026): Mac dmg'si ve Windows exe'si aynı sürüm sayfasında; kod `main` dalında.

@@ -24,7 +24,7 @@ import uuid
 from datetime import date, timedelta
 
 from . import birikim
-from .takvim import GUN_ADLARI, gun_sayisi
+from .takvim import GUN_ADLARI, gun_sayisi, hafta_sonlari
 
 TANIMLAR = {
     "ayni_gun_olmasin": {
@@ -88,7 +88,9 @@ TANIMLAR = {
         "yardim": "Önceki aylarda payından az nöbet (ya da hafta sonu / bayram) tutan bu ay biraz "
                   "fazla, çok tutan biraz az alır. Geçmiş, arşivdeki aylardan okunur. Mazeretli "
                   "günler ve kişinin bulunmadığı aylar borç sayılmaz; kişiye özel nöbet sınırı "
-                  "olanlar dengelemeye girmez. Nöbet istenmeyen günler geçmiş dengesinden önce gelir.",
+                  "olanlar dengelemeye girmez. Nöbet istenmeyen günler geçmiş dengesinden önce gelir. "
+                  "Hafta sonu ya da bayram dengeleniyorsa, geçmişte çok tutan da mümkünse en az bir "
+                  "hafta sonu/tatil nöbeti alır.",
     },
 }
 SIRA = list(TANIMLAR)
@@ -397,6 +399,28 @@ def birikimli(derlenmis):
     return next((d for d in derlenmis or () if d["tur"] == "birikimli"), None)
 
 
+def agir_dengelenir(derlenmis):
+    """Birikimli adalet hafta sonunu ya da bayramı dengeliyor mu?"""
+    bk = birikimli(derlenmis)
+    return bool(bk and set(bk["olcutler"]) & {birikim.HAFTA_SONU, birikim.BAYRAM})
+
+
+def agir_taban_kisileri(kisiler, derlenmis, yil, ay):
+    """Mümkünse en az bir hafta sonu/tatil nöbeti alması beklenen kişiler (indeks kümesi).
+
+    Dışarıda kalanlar: kişiye özel nöbet sınırı olanlar ve ayın bütün hafta sonu/tatil
+    günlerinde mazeretli, izne çıkışta ya da nöbet istemeyen kişiler.
+    """
+    if not agir_dengelenir(derlenmis):
+        return set()
+    bk = birikimli(derlenmis)
+    agir = hafta_sonlari(yil, ay) | bk["kirmizi"]
+    ek = ek_yasaklar(derlenmis)
+    return {k for k, p in enumerate(kisiler)
+            if p["ad"] not in bk["haric_adlar"]
+            and agir - set(p["izin"]) - set(p.get("istenmeyen", ())) - ek.get(k, set())}
+
+
 def aylik_sinirlar(derlenmis, kisi_sayisi, en_cok):
     """Kişi başına (en az, en çok) aylık nöbet: kişiye özel ve genel sınırlardan."""
     sinir = [[0, en_cok] for _ in range(kisi_sayisi)]
@@ -597,4 +621,11 @@ def ihlaller(cizelge, kisiler, derlenmis, yil, ay):
             dolu = [g for g in d["gunler"] if (g, d["a"]) in cizelge]
             if dolu:
                 ekle(f"{_liste(dolu)}. gün nöbet yazılmış")
+        elif t == "birikimli":
+            agir = hafta_sonlari(yil, ay) | d["kirmizi"]
+            bos = [ad[k] for k in sorted(agir_taban_kisileri(kisiler, derlenmis, yil, ay))
+                   if not gunleri[k] & agir]
+            if bos:  # her zaman yumuşak: çizelgeyi geçersiz kılmaz
+                sonuc.append((False, "Herkese en az bir hafta sonu/tatil nöbeti: "
+                                     f"{', '.join(bos)} için yazılamadı"))
     return sonuc

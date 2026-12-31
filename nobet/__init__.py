@@ -1,7 +1,7 @@
 """Nöbet planlayıcı çekirdeği: çözücü, doğrulama, Excel, kurallar ve veri saklama."""
 
 # Pencere başlığında görünür; paketleme betikleri de buradan okur
-SURUM = "1.3.1"
+SURUM = "1.3.2"
 
 VARSAYILAN_ALANLAR = [
     "Merkez Ameliyathane",

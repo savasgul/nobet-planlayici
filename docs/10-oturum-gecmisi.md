@@ -123,3 +123,11 @@ adalet; Intel paketi; Developer ID imzası; uygulama içinde çizelge görüntü
 - v1.3.0 ve v1.3.1 Windows exe'siyle ön sürüm olarak yayımlandı. Testler: 38.
 - Kullanıcı gerçek Windows bilgisayarındaki denemenin iyi geçtiğini bildirdi; `windows` dalı `main`'e
   alındı, v1.3.1 Mac dmg'si de eklenerek asıl sürüm yapıldı.
+
+## 31.12.2026 — v1.3.2: birikimli adalet: kimse hafta sonu/tatilsiz kalmasın
+
+- Bildirilen sorun: aynı ayın iki denemesinde birer kişiye hiç hafta sonu/tatil nöbeti yazılmadı.
+  Neden K10: geçmişte fazla tutanın hedefi yaklaşık 0,5'e iniyor, 0 ile 1 eşit puanda kalıyordu.
+- K10'a iki yumuşak hedef eklendi: en az bir hafta sonu/tatil ve ikisinin toplamının dengesi
+  (`docs/04` Hedef 7, madde 5). Aynı ayla üç denemede boş kalan olmadı, en çok 3 yerine 2 oldu.
+- Testler: 40.

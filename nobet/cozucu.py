@@ -31,6 +31,13 @@ AGIRLIK_ORANTILI = 20     # orantılı hedeften sapma (onda bir nöbet başına)
 # Bir nöbetin yer değiştirmesi en çok 180 puan kazandırır; istenmeyen gün cezasının altında kalır.
 AGIRLIK_BIRIKIM_TOPLAM = (10, 1)
 AGIRLIK_BIRIKIM_AGIR = (2, 2)
+# Hafta sonu ile bayram ayrı dengelenirken: ikisinin toplamı da hedefe yakın olsun (en çok 40 puan)
+# ve kimse ikisinden de boş kalmasın (kişi başına ceza).
+AGIRLIK_BIRIKIM_AGIR_BIRLIKTE = (2, 1)
+AGIRLIK_AGIR_TABAN = 100
+# Bu iki hedef açıkken istenmeyen gün ve "mümkünse" kural cezası aynı miktarda (40 + 100) artar;
+# böylece kişilerin istekleri geçmiş dengesinden önce gelmeye devam eder.
+AGIRLIK_ONCELIK_EKI = 40 + AGIRLIK_AGIR_TABAN
 
 
 def _yasak_gunler(p, yil, ay, min_aralik):
@@ -234,12 +241,22 @@ def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
                                     kk.aylik_sinirlar(kurallar, N, n_gun), bk["telafi"])
 
     # Ağır günler: birikimli adalet hafta sonu ya da bayramı dengeliyorsa ikisi ayrı hedeflenir
-    if set(olcutler) & {birikim.HAFTA_SONU, birikim.BAYRAM}:
+    oncelik_eki = 0
+    if kk.agir_dengelenir(kurallar):
         hedef = 0
+        oncelik_eki = AGIRLIK_ONCELIK_EKI
         for o, gk in gun_kumesi.items():
             if gk:
                 say = [sum(x[k, g, a] for g in gk for a in range(A)) for k in range(N)]
                 hedef += sapma(say, hedefler[o], o, *AGIRLIK_BIRIKIM_AGIR)
+        if all(gun_kumesi.values()):
+            birlikte = [h + b for h, b in zip(hedefler[birikim.HAFTA_SONU], hedefler[birikim.BAYRAM])]
+            hedef += sapma(agir, birlikte, "agir", *AGIRLIK_BIRIKIM_AGIR_BIRLIKTE)
+        # Hedefi yarım nöbete inen kişide 0 ile 1 neredeyse eşit puandır; taban 1'i seçtirir
+        for k in sorted(kk.agir_taban_kisileri(kisiler, kurallar, yil, ay)):
+            bos = m.NewBoolVar(f"agir_bos_{k}")
+            m.Add(agir[k] + bos >= 1)
+            hedef += AGIRLIK_AGIR_TABAN * bos
     else:
         hedef = AGIRLIK_AGIR_GUN * yayilim(agir, "agir")
 
@@ -262,9 +279,9 @@ def coz(kisiler, alan_sayisi, yil, ay, agir_gunler, min_aralik, sure, seed,
     for k, p in enumerate(kisiler):
         for g in p.get("istenmeyen", ()):
             if 1 <= g <= n_gun:
-                hedef += AGIRLIK_ISTENMEYEN * sum(x[k, g, a] for a in range(A))
+                hedef += (AGIRLIK_ISTENMEYEN + oncelik_eki) * sum(x[k, g, a] for a in range(A))
 
-    hedef += AGIRLIK_KURAL * sum(_kurallari_ekle(m, x, kurallar or [], kisiler, A, yil, ay, toplam))
+    hedef += (AGIRLIK_KURAL + oncelik_eki) * sum(_kurallari_ekle(m, x, kurallar or [], kisiler, A, yil, ay, toplam))
 
     m.Minimize(hedef)
 

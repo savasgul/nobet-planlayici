@@ -91,9 +91,21 @@ Kod: `nobet/birikim.py` (sayım ve hedef hesabı), `kurallar_kalici._birikimli_d
    sonu ve bayram için `2 × en büyük sapma + 2 × toplam sapma`. Seçilen ölçütlerde Hedef 1/5 ve
    Hedef 2'nin yerine geçer.
 
-Tek bir nöbetin yer değiştirmesi en çok 180 puan kazandırır; istenmeyen gün cezası (200)
-bunun üstünde tutuldu, yani istenmeyen günler geçmiş dengesinden önce gelir. Sert kurallar
-değişmez. Ağırlıklar değiştirilirse bu ilişki korunmalı.
+5. **Taban ve birlikte denge (31.12.2026):** hafta sonu ya da bayram ölçütü seçiliyse iki hedef
+   daha eklenir:
+   - *En az bir hafta sonu/tatil:* ikisinden de hiç nöbet almayan kişi başına 100 puan
+     (`AGIRLIK_AGIR_TABAN`). Geçmişte çok tutanın hedefi 0,5'e inince 0 ile 1 neredeyse eşit
+     puandı ve kimin boş kalacağı rastgeleydi. Tatil de sayılır: yalnız 1 Ocak'ı tutan boş
+     sayılmaz. Dışarıda kalanlar (`kurallar_kalici.agir_taban_kisileri`): kişiye özel sınırı (K3)
+     olan ve ayın bütün hafta sonu/tatil günlerinde mazeretli, izne çıkışta ya da nöbet
+     istemeyen kişiler. Yumuşaktır; karşılanamazsa günlükte ve Excel Özet'in altında yazılır.
+   - *Birlikte denge:* hafta sonu + bayram toplamı için `2 × en büyük sapma + toplam sapma`
+     (ayda ikisi de varsa); ayrı ayrı dengelenirken bir kişide 3'ün birikmesini azaltır.
+
+1–4'te tek bir nöbetin yer değiştirmesi en çok 180 puan kazandırır; istenmeyen gün cezası (200)
+bunun üstündedir. 5. madde en çok 140 puan daha kazandırabildiği için o açıkken istenmeyen gün ve
+"mümkünse" kural cezası da 140 artar (`AGIRLIK_ONCELIK_EKI`, 340). Yani istenmeyen günler geçmiş
+dengesinden önce gelir. Sert kurallar değişmez. Ağırlıklar değiştirilirse bu ilişki korunmalı.
 
 Gerçek ölçekte deneme (üç ay art arda, mazeretsiz, kural kapalı → açık): üçüncü ay sonunda
 farkların standart sapması toplamda 1,05 → 0,36, hafta sonunda 1,14 → 0,45, bayramda 0,78 → 0,36.
